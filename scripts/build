@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+set -euo pipefail
+
+top=$(cd "$(dirname "$0")/.." && pwd -P)
+cd "$top"
+export PATH="$HOME/.local/bin:$HOME/.local/share/histb/linters/usr/bin:$HOME/.local/share/histb/host/usr/bin:$PATH"
+export LC_ALL=C TZ=UTC SOURCE_DATE_EPOCH=0 PYTHONDONTWRITEBYTECODE=1
+export KBUILD_BUILD_USER=community KBUILD_BUILD_HOST=community KBUILD_BUILD_VERSION=1
+export KBUILD_BUILD_TIMESTAMP='Thu Jan 1 00:00:00 UTC 1970'
+unset MAKEFLAGS MFLAGS MAKELEVEL
+
+die() {
+    printf '%s\n' "$*" >&2
+    exit 2
+}
+
+[[ ${1:-} == --board && $# -ge 2 && $# -le 3 ]] || die 'Usage: build.sh --board ID [target]'
+board=$2
+export BOARD="$board"
+target=${3:-all}
+unset HISTB_DIAGNOSTIC
+suffix=
+case "$target" in
+    diagnostic | verify-diagnostic)
+        export HISTB_DIAGNOSTIC=1
+        suffix=/diagnostic
+        ;;
+esac
+plan=$(python3 scripts/board_plan.py)
+profile=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["board"]["profile"])' <<<"$plan")
+[[ -e .git && $top != *' '* ]] || die 'Expected a Git checkout without spaces'
+
+work="$top/out/$board$suffix"
+out="$work/obj"
+dist="$work/dist"
+jobs=${JOBS:-$(nproc)}
+vault=${HISTB_VAULT:-$HOME/.local/share/histb}
+device=${HISTB_DEVICE:-$vault/private/$profile}
+export CCACHE_DIR="$top/out/$board/ccache"
+export HISTB_PRIVATE="${HISTB_PRIVATE:-$(dirname "$device")}"
+export RUFF_CACHE_DIR="$work/ruff-cache" PYTHONPYCACHEPREFIX="$work/pycache"
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || die 'Invalid JOBS'
+[[ $(realpath -m "$work") == "$top/out/$board$suffix" ]] || die 'Output must not be a link'
+mkdir -p "$work"
+[[ ! -L $top/out/$board/.build.lock && ! -L $CCACHE_DIR ]] || die 'Unexpected board link'
+exec 9>"$top/out/$board/.build.lock"
+flock -x 9
+for sub in obj stage tfa-out dist tmp ruff-cache pycache lint patched modules; do
+    [[ ! -L $work/$sub ]] || die "Unexpected link: $sub"
+done
+export TMPDIR="$work/tmp"
+mkdir -p "$TMPDIR"
+printf '%s\n' "$plan" >"$work/plan.json"
+
+# Never remove dist, snapshots or any source tree.
+clean_intermediates() {
+    local part
+    for part in obj stage tfa-out ruff-cache pycache lint modules patched; do
+        [[ ! -L "$work/$part" ]] || die "Unexpected link: $part"
+        rm -rf -- "${work:?}/$part"
+    done
+}
+
+export JOBS="$jobs"
+export BUILD_MODE=release
+case "$target" in
+    dev)
+        export BUILD_MODE=dev
+        python3 scripts/sources.py "$vault" --dev
+        ;;
+    all | release | diagnostic | prepare | snapshot | package) python3 scripts/sources.py "$vault" ;;
+esac
+
+case "$target" in
+    uboot)
+        if ! python3 -c 'import json,sys; sys.exit(not json.load(sys.stdin)["board"]["uboot_defconfig"])' <<<"$plan"; then
+            echo 'Using stock bootloader'
+            exit 0
+        fi
+        python3 scripts/sources.py "$vault" --uboot
+        exec bash scripts/uboot.sh "$work"
+        ;;
+    prepare) exit 0 ;;
+    check) exec bash tests/test_all.sh ;;
+    clean)
+        clean_intermediates
+        exit 0
+        ;;
+    snapshot) exec python3 scripts/snapshot.py "$work/snapshot.json" ;;
+    verify | verify-diagnostic) exec python3 tests/artifacts.py "$dist" ;;
+    plan)
+        printf '%s\n' "$plan"
+        exit 0
+        ;;
+    all | release | diagnostic | dev | package) ;;
+    *) die 'Unsupported target' ;;
+esac
+
+if [[ -n ${HISTB_DEV_PUB:-} ]]; then
+    auth=(--dev-public-key "$HISTB_DEV_PUB")
+elif [[ ! -f $device && -z ${HISTB_DEVICE:-} ]]; then
+    key="$vault/keys/rescue"
+    mkdir -p "$vault/keys"
+    exec 8>"$vault/keys/.rescue.lock"
+    flock -x 8
+    if [[ ! -e $key && ! -e $key.pub ]]; then
+        (umask 077 && mkdir -p "$vault/keys" && ssh-keygen -q -t ed25519 -N '' -f "$key")
+    fi
+    [[ -s $key && -s $key.pub ]] || die "Incomplete rescue key pair"
+    echo "Using a local rescue key pair in $vault/keys. Keep the private key offline."
+    auth=(--dev-public-key "$key.pub")
+    exec 8>&-
+else
+    export DEVICE_PROFILE="$device"
+    auth=(--device "$device")
+fi
+[[ -r ${auth[1]} ]] || die 'Supply an external device profile or HISTB_DEV_PUB'
+python3 scripts/snapshot.py "$work/candidate.json"
+
+mkdir -p "$dist"
+if [[ $target == package ]]; then
+    cmp "$work/candidate.json" "$work/pinned.json" || die 'Changed sources require a cold build'
+    [[ -e $out/Module.symvers ]] || die 'Run make before repackaging'
+else
+    if [[ $target != dev && $target != diagnostic && -e $out ]]; then
+        die 'Release requires clean objects. Run make clean first.'
+    fi
+    python3 scripts/compile_board.py
+    python3 scripts/snapshot.py "$work/after.json"
+    cmp "$work/candidate.json" "$work/after.json" || die 'Sources changed during build'
+    mv "$work/candidate.json" "$work/pinned.json"
+fi
+python3 scripts/package.py --work "$work" --vault "$vault" "${auth[@]}"
+
+python3 tests/artifacts.py "$dist"

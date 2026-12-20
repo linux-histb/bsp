@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Authorization binds board ID, vendor, compatible strings, chip and layout.
+# It says nothing about completion of physical hardware tests.
+[approved]
+cm311-5-mv033v02 = "e3348cd697eeff3bb7cda7ec861b62d4455eeff47b2b470f60b0df123d2bebdc"

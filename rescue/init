@@ -1,0 +1,80 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# No command in this script mounts an eMMC partition.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root LC_ALL=C
+umask 077
+# shellcheck disable=SC1091
+. /etc/histb-layout || exit 1
+mount -t devtmpfs devtmpfs /dev || exit 1
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc || exit 1
+mount -t sysfs sysfs /sys || exit 1
+mount -t tmpfs -o size=16m,mode=0755 tmpfs /run || exit 1
+mount -t tmpfs -o size=16m,mode=1777 tmpfs /tmp || exit 1
+mkdir -p /dev/pts /var/run /etc/dropbear
+mount -t devpts -o gid=5,mode=620 devpts /dev/pts
+hostname "$(cat /etc/hostname)"
+cat /etc/motd
+while read -r module; do
+    insmod "/lib/rescue/$module" || echo "module failed: $module"
+done </etc/insmod.list
+mdev -s
+/bin/lights &
+ip link set lo up
+# DHCP never depends on finding a flash job.
+netif=eth0
+tries=0
+while [ ! -b "$IDENTITY_DEVICE" ] || {
+    [ ! -d /sys/class/net/eth0 ] && [ ! -d /sys/class/net/end0 ]
+}; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 15 ] || break
+    sleep 1
+done
+[ ! -d /sys/class/net/eth0 ] && [ -d /sys/class/net/end0 ] && netif=end0
+if [ -f /etc/histb-diagnostic ]; then
+    refuse_disk() {
+        echo "Cannot verify read-only eMMC. Diagnostic services stopped."
+        echo ERROR >/run/led.state
+        while :; do sleep 3600; done
+    }
+    blockdev --setro /dev/mmcblk0 || refuse_disk
+    [ "$(cat /sys/class/block/mmcblk0/ro)" = 1 ] || refuse_disk
+    [ -s /etc/histb-parts ] || refuse_disk
+    while read -r disk _; do
+        [ "$(cat "/sys/class/block/$disk/ro")" = 1 ] || refuse_disk
+    done </etc/histb-parts
+    echo "Verified read-only eMMC and all declared partitions."
+fi
+if mac=$(guard --mac) && ip link set dev "$netif" address "$mac"; then
+    touch /run/identity-ok
+else
+    echo "Missing or invalid identity. Diagnostic access only."
+fi
+ip link set dev "$netif" up
+udhcpc -f -i "$netif" -s /bin/dhcp -t 5 -T 2 -A 5 >/run/dhcp.log 2>&1 &
+# Fresh host key in RAM. Password authentication is never enabled.
+(
+    until dropbearkey -t ed25519 -f /run/hostkey; do
+        sleep 2
+    done
+    while :; do
+        dropbear -F -E -s -j -k -r /run/hostkey -p 2222 -P /run/dropbear.pid
+        sleep 2
+    done
+) &
+# Run exactly once. Losing SSH, unplugging a drive or restarting a service
+# never re-enters the update path.
+(
+    if [ -f /etc/histb-diagnostic ] || [ ! -f /etc/flash-enabled ]; then
+        echo IDLE >/run/led.state
+    elif [ -f /run/identity-ok ] && [ -s /root/.ssh/authorized_keys ]; then
+        /bin/job
+    else
+        echo ERROR >/run/led.state
+    fi
+) &
+# PID 1 reaps children and remains alive even after failure.
+while :; do
+    sleep 3600
+done

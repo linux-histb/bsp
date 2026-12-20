@@ -1,0 +1,114 @@
+{
+  "format": 1,
+  "optional_sources": {},
+  "sources": {
+    "u-boot": {
+      "branch": "histb",
+      "commit": "a460338ed9f9b770383ae25cf1129d5a4f1c6417",
+      "tree": "443efc43acbba380030b74a6d056127727009d15",
+      "url": "https://github.com/linux-histb/u-boot.git",
+      "tag": "v2026.10",
+      "base": "5508406582f6f7120dce0c4b3059819a41788db2"
+    },
+    "linux": {
+      "branch": "histb-6.18.y",
+      "commit": "12d678c7f3b60131d23e44f4971329d912610fa5",
+      "tree": "d712767dab601642d8a7534b8401847d0764698a",
+      "url": "https://github.com/linux-histb/linux.git"
+    },
+    "trusted-firmware-a": {
+      "branch": "histb",
+      "commit": "589aa5a5a7aef7348a91ccf89efd267dcd5e4784",
+      "tree": "0a1eee2b6e31d901ce6d2ab229af10c27287c3e2",
+      "build_string": "589aa5a",
+      "url": "https://github.com/linux-histb/trusted-firmware-a.git"
+    }
+  },
+  "debian": {
+    "suite": "trixie",
+    "snapshot": "20261201T000000Z",
+    "packages": [
+      {
+        "filename": "pool/main/b/busybox/busybox-static_1.37.0-6+b9_arm64.deb",
+        "version": "1:1.37.0-6+b9",
+        "sha256": "c833be48abfa16bc19c4966ec93e289ff1ce5d2f1476cad3a57bd105378cd15c"
+      },
+      {
+        "filename": "pool/main/d/dropbear/dropbear-bin_2025.89-1~deb13u1_arm64.deb",
+        "version": "2025.89-1~deb13u1",
+        "sha256": "1cfab9f1d5dbf89a8ad790cafe5585a8e08a7c0e0ce098c7a89f957a6428976e"
+      },
+      {
+        "filename": "pool/main/e/e2fsprogs/e2fsprogs_1.47.2-3+b12_arm64.deb",
+        "version": "1.47.2-3+b12",
+        "sha256": "ebd315c483853fafe877e39c1f49bf725834d7af7249a98b727f2ef4fe01a5c4"
+      },
+      {
+        "filename": "pool/main/e/e2fsprogs/libcom-err2_1.47.2-3+b12_arm64.deb",
+        "version": "1.47.2-3+b12",
+        "sha256": "1acba7e14a17a3f4b8008454e1a75840a5cdff4259d3c1d369092d82089ea0d8"
+      },
+      {
+        "filename": "pool/main/e/e2fsprogs/libext2fs2t64_1.47.2-3+b12_arm64.deb",
+        "version": "1.47.2-3+b12",
+        "sha256": "303433a742ff98337ad93e58b7e92cef224a062f4cffcaf5f0e0cb657b732081"
+      },
+      {
+        "filename": "pool/main/e/e2fsprogs/libss2_1.47.2-3+b12_arm64.deb",
+        "version": "1.47.2-3+b12",
+        "sha256": "73d1474f43f34e02e7171ac32ca8e84899c1dea61da5b7e42065f8c37376f452"
+      },
+      {
+        "filename": "pool/main/g/gcc-14/libgcc-s1_14.2.0-19_arm64.deb",
+        "version": "14.2.0-19",
+        "sha256": "1108bc87879833d6d9a145f22a4a15cddb34e065b4b5f4b97bee586adbac2851"
+      },
+      {
+        "filename": "pool/main/g/glibc/libc6_2.41-12+deb13u5_arm64.deb",
+        "version": "2.41-12+deb13u5",
+        "sha256": "0966fc3da1a26cc57647c68b5736f791b6e7eb498173a7993f63b6c89b4ed4f5"
+      },
+      {
+        "filename": "pool/main/g/gmp/libgmp10_6.3.0+dfsg-3_arm64.deb",
+        "version": "2:6.3.0+dfsg-3",
+        "sha256": "a27bbc27f119161ea9702c8dd66f54131cdf0d2ca73000f50ea91ef2fdfef0fb"
+      },
+      {
+        "filename": "pool/main/libt/libtomcrypt/libtomcrypt1_1.18.2+dfsg-7+b2_arm64.deb",
+        "version": "1.18.2+dfsg-7+b2",
+        "sha256": "30c14959f4ae9ba1b41dab47f6d7ca212b7cf45ce340d1a3a52e1fd25a5b643b"
+      },
+      {
+        "filename": "pool/main/libt/libtommath/libtommath1_1.3.0-1_arm64.deb",
+        "version": "1.3.0-1",
+        "sha256": "7e53ae5d16d06801b1c0c88e2fcb3b38e08d76aa3855bcbd6abc8e9639cb6945"
+      },
+      {
+        "filename": "pool/main/libx/libxcrypt/libcrypt1_4.4.38-1_arm64.deb",
+        "version": "1:4.4.38-1",
+        "sha256": "b9aaa808aa3812b3de3e54eb5dfb16762c1779db032604abef2354c02fdc29b8"
+      },
+      {
+        "filename": "pool/main/u/util-linux/libblkid1_2.41.5-0+deb13u1_arm64.deb",
+        "version": "2.41.5-0+deb13u1",
+        "sha256": "d7d122b4c7a0a8ae6135a1687c9c4ce80a88f9e498c01998f634dd32caab9016"
+      },
+      {
+        "filename": "pool/main/u/util-linux/libuuid1_2.41.5-0+deb13u1_arm64.deb",
+        "version": "2.41.5-0+deb13u1",
+        "sha256": "448ad6b190184dbff24508ef2eda88bd737a5ffc0f9750eb779fcf9885292bea"
+      },
+      {
+        "filename": "pool/main/u/util-linux/util-linux_2.41.5-0+deb13u1_arm64.deb",
+        "version": "2.41.5-0+deb13u1",
+        "sha256": "d427f83a08d46107e8f7d39f1522a8a316e785e45f04ad657d2ecb7570210d84"
+      },
+      {
+        "filename": "pool/main/z/zlib/zlib1g_1.3.dfsg+really1.3.1-1+deb13u1_arm64.deb",
+        "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+        "sha256": "0e41b3d7ad8ad7fcd36dd4d61ca91a70018478fc4af652e044f4be770784ddff"
+      }
+    ]
+  },
+  "default_board": "cm311-5-mv033v02"
+}

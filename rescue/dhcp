@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+: "${interface:?missing DHCP interface}"
+case "$1" in
+    bound | renew)
+        ip address flush dev "$interface"
+        : "${ip:?missing DHCP lease}"
+        ip address add "$ip/${mask:-24}" dev "$interface" || exit 1
+        for gw in ${router:-}; do
+            ip route replace default via "$gw" dev "$interface"
+            break
+        done
+        echo "RAM rescue: ssh -p 2222 root@$ip" >/dev/console
+        ;;
+    deconfig) ip address flush dev "$interface" ;;
+esac

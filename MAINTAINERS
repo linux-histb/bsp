@@ -1,0 +1,15 @@
+LINUX HISTB BOARD SUPPORT PACKAGE
+M:	Gkxie <27680715+Gkxie@users.noreply.github.com>
+S:	Maintained
+W:	https://github.com/linux-histb/bsp
+F:	*
+F:	.editorconfig
+F:	.gitattributes
+F:	.gitignore
+F:	.github/
+F:	boards/
+F:	boot/
+F:	rescue/
+F:	rootfs/
+F:	scripts/
+F:	tests/

@@ -1,0 +1,99 @@
+chip = "gk6323v100c"
+platform = "gk6323v100c"
+bl31 = 0x08020000
+dtb = 0x20000
+image = 0x02000000
+initrd = 0x10000000
+entry = 0x12000000
+reserved = 0x1511e000
+max_transfer = 0x1000000
+# Non-relocated U-Boot permits FAT loads only below its stack reservation.
+usb_buffer = 0x80000
+usb_chunk = 0x540000
+usb_chunks = 3
+usb_lmb_start = 0x5fe000
+usb_pgood_delay = 200000
+trampoline = "gk6323v100c-arm32-to-arm64-bundle.S"
+arch = "arm64"
+dt_vendor = "goke"
+packer = "arm32-bl31-v1"
+bl31_window = 0x200000
+dtb_limit = 0x10000
+max_raw = 0x2000000
+uboot_tool = "tools/histb/mkhistb_boot.py"
+aux_offset = 0x3000
+aux_bytes = 0xc000
+aux_sha256 = "d8b11de96c162925ccb4549d4c30830d3c82d79380de6d1399c53b1a1ca0e454"
+gpio_banks = [
+ "0 /soc/gpio@f8b20000 108", "1 /soc/gpio@f8b21000 109",
+ "2 /soc/gpio@f8b22000 110", "3 /soc/gpio@f8b23000 111",
+ "4 /soc/gpio@f8b24000 112", "5 /soc/gpio@f8004000 113",
+ "6 /soc/gpio@f8b26000 114", "7 /soc/gpio@f8b27000 115",
+ "8 /soc/gpio@f8b28000 116",
+]
+emmc_node = "/soc/mmc@f9830000"
+ir_node = "/soc/ir@f8001000"
+rng_node = "/soc/rng@f8005200"
+rng_provider = "f8005200.rng"
+rng_module = "kernel/drivers/char/hw_random/histb-rng.ko"
+rng_core = "kernel/drivers/char/hw_random/rng-core.ko"
+peripheral_drivers = ["i2c i2c-hix5hd2 goke,gk6323v100c-i2c", "rng histb-rng goke,gk6323v100c-rng"]
+peripheral_modules = ["ir-nec-decoder", "ir-hix5hd2"]
+led_modules = ["leds-gpio", "ledtrig-activity"]
+aiao_node = "/soc/audio-controller@f8cd0000"
+audio_codecs = ["dac /soc/syscon@f8a20000/audio-codec@110", "hdmi /soc/hdmi@f8ce0000"]
+audio_drivers = ["* hi3798cv200-aiao goke,gk6323v100c-aiao DAC Playback Volume", "dac snd-soc-hi3798cv200-tianlai goke,gk6323v100c-tianlai-codec DAC Playback Switch"]
+audio_properties = [
+ "dac /soc/audio-controller@f8cd0000 x hisilicon,tx-channel 1",
+ "hdmi /soc/audio-controller@f8cd0000 x hisilicon,spdif-tx-channel 0",
+ "hdmi /soc/audio-controller@f8cd0000 x hisilicon,spdif-tx-pad 0",
+ "dac /soc/syscon@f8a20000/audio-codec@110 s status okay",
+ "dac /soc/syscon@f8a20000/audio-codec@110 x reg 110 4 114 4 160 4 164 4",
+ "dac /soc/syscon@f8a20000/audio-codec@110 s compatible goke,gk6323v100c-tianlai-codec hisilicon,hi3798mv310-tianlai-codec",
+]
+cma_limit = 0x40000000
+media_modules = ["histb-hdmi", "histb-media-smmu"]
+media_devices = [
+ "/soc/gpu@f9200000 lima direct goke,gk6323v100c-mali arm,mali-450",
+ "/soc/display-controller@f8cc0000 histb-vdp direct goke,gk6323v100c-vdp",
+ "/soc/hdmi@f8ce0000 histb-hdmi-mv310 direct goke,gk6323v100c-hdmi",
+ "/soc/video-decoder@f8c30000 gk-vdec pool goke,gk6323v100c-vdec",
+ "/soc/video-post-processing@f8cb0000 histb-vpss pool goke,gk6323v100c-vpss",
+ "/soc/video-codec@f8c80000 histb-venc pool goke,gk6323v100c-venc",
+ "/soc/jpeg-decoder@f8c40000 histb-jpgd direct goke,gk6323v100c-jpgd",
+ "/soc/png-decoder@f8c70000 histb-png direct goke,gk6323v100c-png",
+]
+cec_modules = ["kernel/drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.ko", "kernel/drivers/media/cec/core/cec.ko", "kernel/drivers/media/rc/rc-core.ko", "kernel/drivers/input/evdev.ko"]
+cec_config = ["DRM_HISI_HISTB_HDMI=m","CEC_CORE=m","MEDIA_CEC_RC=y","RC_CORE=m","INPUT_EVDEV=m"]
+cec_node = "/soc/hdmi@f8ce0000"
+cec_properties = [
+ "/soc/syscon@f8000000 x reg 0 f8000000 0 1000",
+ "/soc/hdmi@f8ce0000 x reg 0 f8ce0000 0 10000 0 f8d30000 0 1000",
+ "/soc/hdmi@f8ce0000 s reg-names core phy",
+ "/soc/hdmi@f8ce0000 x interrupts 0 58 4 0 93 4",
+ "/soc/hdmi@f8ce0000 s interrupt-names aon cec",
+ "/soc/hdmi@f8ce0000 s clock-names ssc ssc-bypass osc os as tmds pixel",
+ "/soc/hdmi@f8ce0000 x clocks &crg 5 &crg 6 &crg 7 &crg 8 &crg 9 &crg a &crg b",
+ "/soc/hdmi@f8ce0000 s reset-names bus core ssc phy tmds",
+ "/soc/hdmi@f8ce0000 x resets &crg 10c 6 &crg 10c 7 &crg 10c 9 &crg 110 4 &crg 110 5",
+ "/soc/hdmi@f8ce0000 x hisilicon,sysctrl &system",
+]
+handles = ["crg /soc/syscon@f8a22000", "system /soc/syscon@f8000000"]
+controllers = ["/soc/i2c@f8b10000 38", "/soc/i2c@f8b11000 39", "/soc/i2c@f8b12000 40", "/soc/spi@f8b1a000 45", "/soc/serial@f8b03000 52", "/soc/ir@f8001000 47"]
+peripheral_properties = [
+ "/soc/i2c@f8b10000 x clocks &crg 1b", "/soc/i2c@f8b10000 x resets &crg 6c 5",
+ "/soc/i2c@f8b11000 x clocks &crg 1c", "/soc/i2c@f8b11000 x resets &crg 6c 9",
+ "/soc/i2c@f8b12000 x clocks &crg 1d", "/soc/i2c@f8b12000 x resets &crg 6c d",
+ "/soc/spi@f8b1a000 x clocks &crg 1e &crg 1e",
+ "/soc/spi@f8b1a000 s clock-names sspclk apb_pclk",
+ "/soc/spi@f8b1a000 x resets &crg 70 1",
+ "/soc/rng@f8005200 s compatible goke,gk6323v100c-rng",
+ "/soc/rng@f8005200 x reg 0 f8005200 0 100",
+]
+emmc_hs_properties = [
+ "/soc/mmc@f9830000 x reg 0 f9830000 0 1000 0 f8a21000 0 40",
+ "/soc/mmc@f9830000 x hisilicon,sap-dll-reg &crg 39c",
+ "/soc/mmc@f9830000 s clock-names ciu biu ciu-sample ciu-drive",
+ "/soc/mmc@f9830000 x hisilicon,io-voltage-reg &system f4",
+ "/soc/mmc@f9830000 x clocks &crg 0 &crg 1f &crg 20 &crg 21",
+]

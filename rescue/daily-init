@@ -1,0 +1,38 @@
+#!/bin/busybox sh
+# shellcheck shell=dash
+# SPDX-License-Identifier: GPL-2.0-only
+# PID 1 fails closed on a different disk, partition, label or filesystem.
+set -eu
+export PATH=/bin
+/bin/busybox mount -t proc proc /proc
+/bin/busybox --install -s /bin
+# shellcheck disable=SC1091
+. /etc/histb-layout
+mount -t devtmpfs devtmpfs /dev
+mount -t sysfs sysfs /sys
+disk=/sys/class/block/mmcblk0
+part=/sys/class/block/${ROOT_DEVICE##*/}
+count=0
+until [ -b "$ROOT_DEVICE" ] && [ -e "$part/size" ]; do
+    count=$((count + 1))
+    [ "$count" -lt 30 ] || exit 1
+    sleep 1
+done
+[ "$(cat "$disk/device/type")" = MMC ]
+[ "$(cat "$disk/queue/logical_block_size")" = 512 ]
+sectors=$(cat "$disk/size")
+[ "$sectors" -ge "$MIN_SECTORS" ]
+[ "$DISK_SECTORS" -eq 0 ] || [ "$DISK_SECTORS" -eq "$sectors" ]
+[ "$(cat "$part/start")" = "$ROOT_START" ]
+[ "$ROOT_SECTORS" -gt 0 ] || ROOT_SECTORS=$((sectors - ROOT_START))
+[ "$(cat "$part/size")" = "$ROOT_SECTORS" ]
+[ "$(findfs "LABEL=$ROOT_LABEL")" = "$ROOT_DEVICE" ]
+mount -t ext4 -o ro,noload "$ROOT_DEVICE" /newroot
+[ -x /newroot/sbin/init ]
+cmp /etc/histb-layout /newroot/etc/histb-layout
+umount /newroot
+mount -t ext4 -o rw "$ROOT_DEVICE" /newroot
+for fs in proc sys dev; do
+    mount --move "/$fs" "/newroot/$fs"
+done
+exec switch_root /newroot /sbin/init

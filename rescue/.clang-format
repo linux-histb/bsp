@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: GPL-2.0-only
+BasedOnStyle: LLVM
+UseTab: Always
+IndentWidth: 8
+TabWidth: 8
+ContinuationIndentWidth: 8
+ColumnLimit: 80
+BreakBeforeBraces: Linux
+BreakBeforeBinaryOperators: None
+IndentCaseLabels: false
+SortIncludes: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortFunctionsOnASingleLine: None
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AlignAfterOpenBracket: Align
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+SpaceBeforeParens: ControlStatements
+PointerAlignment: Right
+SeparateDefinitionBlocks: Always
+Cpp11BracedListStyle: false
+BreakStringLiterals: false

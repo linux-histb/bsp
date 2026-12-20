@@ -1,0 +1,111 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+export PATH=/bin:/usr/bin:/sbin:/usr/sbin LC_ALL=C
+umask 077
+# shellcheck disable=SC1091
+. /etc/histb-layout
+debug=/sys/kernel/debug
+mmc=$debug/mmc0
+tool=/bin/histb-read
+disk=/sys/class/block/mmcblk0
+
+fail() {
+    echo "FAIL $*" >&2
+    exit 1
+}
+
+[ -f /etc/histb-diagnostic ] || fail "not diagnostic rescue"
+[ ! -e /etc/flash-enabled ] || fail "not diagnostic rescue"
+grep -qw 'rdinit=/init' /proc/cmdline || fail "not RAM boot"
+[ -s /run/dropbear.pid ] || fail "start Dropbear first"
+kill -0 "$(cat /run/dropbear.pid)" || fail "start Dropbear first"
+grep -q ' /sys/kernel/debug debugfs ' /proc/mounts || mount -t debugfs -o ro debugfs "$debug"
+mkdir /run/histb-audit.lock || fail "another audit is running"
+trap 'rmdir /run/histb-audit.lock' EXIT
+
+check_disk() {
+    for node in "$disk" "$disk"p[0-9]*; do
+        [ "$(cat "$node/ro")" = 1 ] || fail "writable $node"
+        id=$(cat "$node/dev")
+        awk -v id="$id" '$3 == id {exit 1}' /proc/self/mountinfo || fail "mounted $node"
+        awk 'NF < 11 || $5 || $7 || $12 || $14 {exit 1}' "$node/stat" || fail "write/discard $node"
+    done
+    sectors=$(cat "$disk/size")
+    [ "$sectors" -ge "$MIN_SECTORS" ] || fail "disk too small"
+    [ "$DISK_SECTORS" -eq 0 ] || [ "$DISK_SECTORS" -eq "$sectors" ] || fail "disk size"
+    [ "$(cat "$disk/queue/logical_block_size")" = 512 ] || fail "sector size"
+    while read -r part start length; do
+        node="/sys/class/block/$part"
+        [ "$(cat "$node/start")" = "$start" ] || fail "partition start"
+        [ "$length" -ne 0 ] || length=$((sectors - start))
+        [ "$(cat "$node/size")" = "$length" ] || fail "partition size"
+    done </etc/histb-parts
+    [ "$(cat "$disk/device/type")" = MMC ] || fail "expected MMC"
+}
+
+check_ios() {
+    cat "$mmc/ios" "$mmc/err_stats"
+    timing=$(awk '/^timing spec:/ {print $3}' "$mmc/ios")
+    rate=$(awk '/^clock:/ {print $2}' "$mmc/ios")
+    actual=$(awk '/^actual clock:/ {print $3}' "$mmc/ios")
+    grep -q "bus width:.*(${MMC_BUS_WIDTH:-8} bits)" "$mmc/ios" || fail "bus width"
+    if [ -n "${MMC_SIGNAL_VOLTAGE:-}" ]; then
+        grep -q "signal voltage:.*($MMC_SIGNAL_VOLTAGE)" "$mmc/ios" || fail "signal voltage"
+    fi
+    case "$timing:$rate:$actual" in
+        1:50000000:50000000) echo "High-speed SDR fallback" ;;
+        "$MMC_TIMING:$MMC_RATE:$MMC_RATE") echo "Configured eMMC mode" ;;
+        *) fail "unexpected eMMC mode" ;;
+    esac
+}
+
+storage() {
+    check_disk
+    check_ios
+    cp "$mmc/err_stats" /run/mmc-before
+    "$tool" bench
+    for part in kernel root; do
+        first=
+        for pass in 1 2 3 4 5; do
+            sum=$("$tool" "$part") || fail "direct read or SHA-256"
+            hash=${sum%% *}
+            echo "$part pass=$pass $hash"
+            [ "${#hash}" = 64 ] || fail "invalid hash"
+            [ -n "$first" ] || first=$hash
+            [ "$hash" = "$first" ] || fail "inconsistent $part"
+        done
+    done
+    check_ios
+    check_disk
+    cmp /run/mmc-before "$mmc/err_stats" || fail "MMC error counters changed"
+    echo "PASS storage, zero partition writes observed"
+}
+
+trng() {
+    [ -n "$TRNG_DRIVER" ] || fail "no TRNG configured"
+    if [ ! -d "/sys/module/$(echo "$TRNG_DRIVER" | tr - _)" ]; then
+        timeout 15 modprobe "$TRNG_CORE" default_quality=0 || fail "rng-core load"
+        timeout 15 modprobe "$TRNG_DRIVER" || fail "$TRNG_DRIVER probe"
+    fi
+    [ -c /dev/hwrng ] || fail "missing hwrng"
+    [ "$(cat /sys/class/misc/hw_random/rng_current)" = "$TRNG_PROVIDER" ] || fail "wrong provider"
+    result=0
+    "$tool" trng || result=$?
+    dmesg >/run/histb-kernel.log
+    if grep -E 'hardware alarm:|failed to generate random number|cannot bring up device:' /run/histb-kernel.log; then
+        fail "RNG hardware or timeout error"
+    fi
+    [ "$result" -eq 0 ] || fail "RNG read or statistical screen"
+    echo "PASS 20000-bit legacy FIPS screen and continuous word check"
+}
+
+case "${1:-all}" in
+    storage) storage ;;
+    trng) trng ;;
+    all)
+        storage
+        if [ -n "$TRNG_DRIVER" ]; then trng; fi
+        ;;
+    *) fail "usage: histb-diag [storage|trng|all]" ;;
+esac
