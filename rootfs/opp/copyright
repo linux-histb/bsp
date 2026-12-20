@@ -1,0 +1,9 @@
+BlueZ 5.82, https://www.bluez.org/
+Copyright the respective BlueZ authors, including Intel Corporation,
+Nokia Corporation, Marcel Holtmann and Qualcomm Innovation Center, Inc.
+See the individual source files for notices.
+BlueZ daemon and local modifications are distributed under GPL-2.0.
+BlueZ library components are distributed under LGPL-2.1 or later.
+See COPYING and COPYING.LIB in this directory for full terms.
+Local modifications for HiSTB limit the server to authenticated Object
+Push and require paired, trusted senders. Source recipe in rootfs/opp/.

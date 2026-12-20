@@ -1,0 +1,5 @@
+Mesa 25.0.7, https://www.mesa3d.org/
+Copyright the respective Mesa contributors. See the Debian copyright
+file installed beside this notice for individual authors and licenses.
+The HiSTB packaging recipe is distributed under GPL-2.0-only.
+See /usr/share/common-licenses/GPL-2 for the full license text.

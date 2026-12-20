@@ -1,0 +1,16 @@
+[Unit]
+Description=Read the HiSTB identity and set the wired MAC
+DefaultDependencies=no
+After=local-fs.target systemd-remount-fs.service systemd-udev-trigger.service
+Before=network-pre.target networking.service ssh.socket ssh.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RuntimeDirectory=histb-hwconfig
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/sbin/histb-hwconfig
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target

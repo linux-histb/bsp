@@ -1,0 +1,52 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Retain the kernel MAC if the identity record cannot be used.
+set -eu
+export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+state=/run/histb-hwconfig
+
+warn() {
+    echo "histb-hwconfig: warning: $*; keeping the current wired address" >&2
+    exit 0
+}
+
+# shellcheck disable=SC1091
+. /etc/histb-layout
+compat=/proc/device-tree/compatible
+board=$(tr '\000' '\n' <"$compat" | head -n 1)
+[ "$board" = "$HISTB_COMPAT" ] || warn "unexpected board"
+
+mkdir -p "$state"
+rm -f "$state/identity"
+trap 'rm -f "$state/sector"' EXIT
+device=$IDENTITY_DEVICE
+tries=0
+while [ ! -b "$device" ] || { [ ! -e /sys/class/net/eth0 ] && [ ! -e /sys/class/net/end0 ]; }; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 10 ] || warn "missing hwconfig or interface"
+    sleep 1
+done
+iface=eth0
+[ -e /sys/class/net/eth0 ] || iface=end0
+[ "$(cat "/sys/class/block/${device##*/}/start")" = "$IDENTITY_START" ] || warn "identity location"
+dd if="$device" of="$state/sector" iflag=skip_bytes skip="$IDENTITY_OFFSET" bs=512 count=1 status=none || warn "cannot read identity"
+
+valid() {
+    echo "$1" | grep -Eq '^[[:xdigit:]][02468aAcCeE](:[[:xdigit:]]{2}){5}$' &&
+        [ -n "$(echo "$1" | tr -d '0:')" ]
+}
+
+mac=$(od -An -v -tx1 -j160 -N6 "$state/sector" | awk '{$1=$1; print}' OFS=:)
+serial=$(dd if="$state/sector" bs=1 skip=168 count=32 status=none | tr -d '\000\r\n')
+if ! valid "$mac"; then
+    [ "$IDENTITY_FORMAT" = histb-v1 ] || warn "invalid binary identity"
+    mac=$(tr '\000' '\n' <"$state/sector" | sed -n 's/^mac=//p' | head -n 1 | tr -d '\r')
+    valid "$mac" || warn "invalid identity MAC"
+    serial=$(tr '\000' '\n' <"$state/sector" | sed -n 's/^serial=//p' | head -n 1 | tr -d '\r')
+fi
+case "$serial" in
+    *[!A-Za-z0-9_-]* | "" | ? | ?? | ???) serial='unknown' ;;
+esac
+ip link set dev "$iface" address "$mac" || warn "MAC update failed"
+printf 'INTERFACE=%s\nBOARD=%s\nMAC=%s\nSERIAL=%s\n' "$iface" "$board" "$mac" "$serial" >"$state/identity"

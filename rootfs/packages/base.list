@@ -1,0 +1,13 @@
+ca-certificates
+systemd-sysv
+udev
+openssh-server
+iproute2
+iputils-ping
+dhcpcd-base
+ifupdown
+alsa-utils
+kmod
+e2fsprogs
+systemd-timesyncd
+apt

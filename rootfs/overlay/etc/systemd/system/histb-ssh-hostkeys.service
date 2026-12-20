@@ -1,0 +1,14 @@
+[Unit]
+Description=Create missing SSH host keys on this device
+After=local-fs.target
+Before=ssh.service
+ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/ssh-keygen -A
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=HiSTB compressed RAM swap
+After=systemd-modules-load.service systemd-sysctl.service local-fs.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/histb-zram start
+ExecStop=/usr/local/sbin/histb-zram stop
+
+[Install]
+WantedBy=multi-user.target
