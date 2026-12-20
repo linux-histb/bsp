@@ -1,0 +1,392 @@
+# SPDX-License-Identifier: GPL-2.0-only
+"""Execute the linked standby firmware against a register-level bridge model."""
+
+import os
+import re
+import runpy
+import struct
+import subprocess
+import sys
+import tempfile
+import tomllib
+import unittest
+from collections.abc import Callable
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from board_plan import TOP, current
+
+PLAT = TOP / "src/trusted-firmware-a/plat/hisilicon/gk6323v100c"
+IR = 0xF8001000
+LED = 0xF8004044
+DIR = 0xF8004400
+GATE = 0xF8000048
+WDT = 0xF8A2C000
+RESET = [(LED, 16), (WDT + 0xC00, 0x1ACCE551), (WDT, 256), (WDT + 8, 3)]
+KEYS = (
+    0x23DCFF00,
+    0xA857FF00,
+    0xA8579F00,
+    0x23DCDD22,
+    0xE7181420,
+    0x23DC4CB3,
+    0x23DC4DB2,
+    0x23DC1608,
+)
+
+
+class Machine:
+    """MCS-51 subset with separate SFR, stack, code and external RAM."""
+
+    def __init__(self, code: bytes, keys: tuple[int, ...] = KEYS) -> None:
+        """Seed the BL31 parameter block and unrelated GPIO and clock bits."""
+        self.code = code
+        self.pc = 0
+        self.direct = bytearray(256)
+        self.xdata = bytearray(32768)
+        struct.pack_into("<I", self.xdata, 0x7004, len(keys))
+        for i, key in enumerate(keys):
+            struct.pack_into("<I", self.xdata, 0x7008 + 4 * i, key)
+        self.reg = {DIR: 0x82, GATE: 0x12340020, LED: 16}
+        self.writes: list[tuple[int, int]] = []
+        self.reads: list[int] = []
+        self.stuck = False
+        self.sticky = False
+        self.dropped = 0
+
+    def fetch(self) -> int:
+        """Take one opcode or operand from code space."""
+        value = self.code[self.pc]
+        self.pc += 1
+        return value
+
+    def store(self, address: int, value: int) -> None:
+        """Model the command strobe and its two distinct completion bits."""
+        d = self.direct
+        d[address] = value
+        if address != 0x92:
+            return
+        d[0x91] = 1
+        if not value or self.stuck:
+            return
+        target = int.from_bytes(d[0x93:0x97], "little")
+        if target not in {LED, DIR, GATE, WDT, WDT + 8, WDT + 0xC00} and not (
+            IR <= target <= IR + 0x34 and not target % 4
+        ):
+            raise AssertionError(f"unexpected bridge address {target:#x}")
+        if value == 1:
+            self.reads.append(target)
+            d[0xA1:0xA5] = self.reg.get(target, 0).to_bytes(4, "little")
+            d[0x91] = 2
+        elif value == 3:
+            word = int.from_bytes(d[0x9A:0x9E], "little")
+            if target == WDT + 8 and self.dropped:
+                self.dropped -= 1
+                return
+            self.writes.append((target, word))
+            self.reg[target] = word
+            if target == IR + 0x30 and not self.sticky:
+                self.reg[IR + 0x2C] = self.reg.get(IR + 0x2C, 0) & ~(word << 16)
+            d[0x91] = 0
+        else:
+            raise AssertionError(f"bad strobe {value}")
+
+    def branch(self, condition: bool) -> None:
+        """Apply a signed displacement relative to the next instruction."""
+        delta = self.fetch()
+        if condition:
+            self.pc += delta - 256 if delta & 128 else delta
+
+    def step(self) -> None:
+        """Execute one actual opcode, failing closed on any other instruction."""
+        op = self.fetch()
+        d = self.direct
+        a = d[0xE0]
+        ptr = d[0x82] | (d[0x83] << 8)
+        match op:
+            case 0x75:
+                self.store(self.fetch(), self.fetch())
+            case 0x74:
+                d[0xE0] = self.fetch()
+            case 0xE5:
+                d[0xE0] = d[self.fetch()]
+            case 0xF5:
+                self.store(self.fetch(), a)
+            case 0x90:
+                d[0x83], d[0x82] = self.fetch(), self.fetch()
+            case 0xA3:
+                d[0x82:0x84] = ((ptr + 1) & 65535).to_bytes(2, "little")
+            case 0xE0:
+                d[0xE0] = self.xdata[ptr]
+            case 0xF0:
+                self.xdata[ptr] = a
+            case 0x44:
+                d[0xE0] |= self.fetch()
+            case 0x54:
+                d[0xE0] &= self.fetch()
+            case 0x64:
+                d[0xE0] ^= self.fetch()
+            case 0x02 | 0x12:
+                target = self.fetch() * 256 + self.fetch()
+                if op == 0x12:
+                    sp = d[0x81]
+                    if not 0x3F <= sp < 0x7E:
+                        raise AssertionError("stack overflow")
+                    d[sp + 1 : sp + 3] = self.pc.to_bytes(2, "little")
+                    d[0x81] += 2
+                self.pc = target
+            case 0x22:
+                sp = d[0x81]
+                if sp < 0x41:
+                    raise AssertionError("unmatched return")
+                self.pc = d[sp - 1] + d[sp] * 256
+                d[0x81] -= 2
+            case 0x60 | 0x70 | 0x80:
+                self.branch(op == 0x80 or (a == 0) == (op == 0x60))
+            case 0xD5:
+                index = self.fetch()
+                d[index] = (d[index] - 1) & 255
+                self.branch(d[index] != 0)
+            case 0xB5:
+                other = d[self.fetch()]
+                d[0xD0] = (d[0xD0] & 127) | ((a < other) << 7)
+                self.branch(a != other)
+            case _:
+                raise AssertionError(f"opcode {op:#x} at {self.pc - 1:#x}")
+
+    def until(self, done: Callable[[], bool], budget: int = 20000) -> None:
+        """Bound even negative tests by instructions, never wall time."""
+        for _ in range(budget):
+            self.step()
+            if done():
+                return
+        raise AssertionError(f"no progress at {self.pc:#x}")
+
+    def arm(self) -> None:
+        """Wait for the actual firmware to signal readiness."""
+        self.until(lambda: self.xdata[0x7000] == 0xA5)
+
+    def frame(self, key: int, flags: int = 1) -> None:
+        """Offer one hardware frame and wait for acknowledgement."""
+        self.reg[IR + 0x24] = key
+        self.reg[IR + 0x2C] = flags << 16
+        self.until(lambda: not self.reg[IR + 0x2C])
+
+
+@unittest.skipUnless(
+    PLAT.exists() or (os.getenv("HISTB_BL31") or os.getenv("GK6323_BL31")),
+    "run make prepare first",
+)
+class Standby(unittest.TestCase):
+    """Check generated bytes, wire codes, spurious events and reset ordering."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        """Use the deterministic assembler even before the first full build."""
+        cls.assemble = staticmethod(
+            runpy.run_path(str(PLAT / "assemble.py"))["assemble"]
+        )
+        cls.source = (PLAT / "standby.asm").read_text()
+        cls.code = cls.assemble(cls.source)
+
+    def test_assembler(self) -> None:
+        """Check known encodings and reject invalid assembly."""
+        self.assertEqual(self.code, self.assemble(self.source))
+        self.assertLessEqual(len(self.code), 0x7000)
+        self.assertEqual(
+            self.assemble("x:\nmov dptr,#0x7000\nsjmp x"), bytes.fromhex("90700080fb")
+        )
+        for bad in (
+            "bad",
+            "ljmp missing",
+            "djnz 256,x",
+            "x:\nx:\nret",
+            "data 0x100000000",
+            "x:\n" + "ret\n" * 128 + "sjmp x",
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.assemble(bad)
+
+    def test_input(self) -> None:
+        """Compare every Linux power key with the normalized wire frame."""
+        expected = set()
+        for key in KEYS:
+            first, second, cmd, inv = key.to_bytes(4, "little")
+            self.assertEqual(cmd ^ inv, 255)
+            addr = first if first ^ second == 255 else first * 256 + second
+            expected.add(addr * 256 + cmd)
+        profiles = set()
+        for path in (TOP / current().directory / "ir").glob("*.toml"):
+            for proto in tomllib.loads(path.read_text())["protocols"]:
+                profiles.update(
+                    int(k, 0) for k, v in proto["scancodes"].items() if v == "KEY_POWER"
+                )
+        self.assertEqual(profiles, expected)
+        rule = (
+            TOP / current().directory / "overlay/etc/udev/rules.d/71-histb-power.rules"
+        )
+        self.assertIn(
+            'ATTRS{name}=="hix5hd2-ir", TAG+="power-switch"', rule.read_text()
+        )
+        source = (
+            TOP
+            / "src/linux/drivers/media/rc/keymaps"
+            / (current().board["rc_map"] + ".c")
+        )
+        if (TOP / "src/linux").exists():
+            self.assertEqual(
+                {
+                    int(k, 16)
+                    for k in re.findall(r"(0x\w+), KEY_POWER", source.read_text())
+                },
+                expected,
+            )
+
+    def test_setup(self) -> None:
+        """Ignore stale data, preserve shared gates and set only two LEDs."""
+        m = Machine(self.code)
+        m.reg.update({IR + 0x24: KEYS[0], IR + 0x2C: 1 << 16})
+        m.arm()
+        self.assertEqual((m.reg[DIR], m.reg[LED], m.reg[GATE]), (0x93, 1, 0x12340010))
+        self.assertEqual(
+            [m.reg[IR + i] for i in range(0, 28, 4)],
+            [1, 0x1F17, 0x033C03CC, 0x019E01E6, 0x00B4010E, 0x00270054, 0x008700CB],
+        )
+        self.assertEqual([m.reg[IR + i] for i in (40, 44, 48, 52)], [0x7000E, 0, 15, 1])
+        self.assertNotIn(WDT, m.reg)
+        self.assertIn(IR + 0x24, m.reads)
+
+    def test_handoff(self) -> None:
+        """Run CRG and SRAM setup, then execute the exact resulting RAM."""
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            for header in (
+                "arch_helpers.h",
+                "common/debug.h",
+                "drivers/delay_timer.h",
+                "lib/mmio.h",
+                "platform_def.h",
+            ):
+                path = work / header
+                path.parent.mkdir(exist_ok=True)
+                path.touch()
+            subprocess.run(
+                [
+                    "python3",
+                    PLAT / "assemble.py",
+                    PLAT / "standby.asm",
+                    work / "pmoc.inc",
+                ],
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "gcc",
+                    "-std=c11",
+                    "-Wall",
+                    "-Werror",
+                    "-I",
+                    work,
+                    "-I",
+                    PLAT,
+                    TOP / "tests/pmoc_host.c",
+                    "-o",
+                    work / "host",
+                ],
+                check=True,
+            )
+            ram = subprocess.check_output([work / "host"])
+        self.assertEqual(ram[: len(self.code)], self.code)
+        self.assertEqual(ram[0x7008:0x7028], struct.pack("<8I", *KEYS))
+        m = Machine(ram[: len(self.code)])
+        m.xdata[:] = ram
+        m.arm()
+        m.frame(KEYS[0])
+        m.until(lambda: m.reg.get(WDT + 8) == 3)
+        self.assertEqual(m.writes[-4:], RESET)
+
+    def test_wake(self) -> None:
+        """Wake on all eight factory power keys."""
+        for key in KEYS:
+            with self.subTest(key=hex(key)):
+                m = Machine(self.code)
+                m.arm()
+                m.frame(key)
+                m.until(lambda m=m: m.reg.get(WDT + 8) == 3)
+                self.assertEqual(m.writes[-5:], [(IR + 0x30, 15), *RESET])
+
+    def test_ignore(self) -> None:
+        """Reject mute, unknown keys, complements, repeats and mixed status."""
+        m = Machine(self.code)
+        m.arm()
+        frames = [(0x639CFF00, 1), (0xED12AA55, 1), (0xFFFFFFFF, 1)]
+        frames.extend((KEYS[0] ^ (1 << i), 1) for i in range(32))
+        frames.extend((KEYS[0], i) for i in range(2, 16))
+        for key, flags in frames:
+            before = len(m.reads)
+            m.frame(key, flags)
+            self.assertIn(IR + 0x24, m.reads[before:])
+            m.until(lambda: m.reads[-1] == IR + 0x2C)
+            self.assertNotIn(WDT, m.reg)
+        m.frame(KEYS[-1])
+        m.until(lambda: m.reg.get(WDT + 8) == 3)
+
+    def test_faults(self) -> None:
+        """Force timeouts, sticky IRQ, a bad count and a lost watchdog write."""
+        m = Machine(self.code)
+        m.stuck = True
+        for _ in range(3100):
+            m.step()
+        m.stuck = False
+        m.reg[IR + 28] = 1
+        m.until(lambda: m.reads.count(IR + 28) > 260)
+        self.assertFalse(m.xdata[0x7000])
+        m.reg[IR + 28] = 0
+        m.arm()
+        m.sticky = True
+        m.reg[IR + 44] = 2 << 16
+        m.until(lambda: m.reads.count(IR + 44) > 270, 50000)
+        m.sticky = False
+        m.until(lambda: not m.reg[IR + 44])
+        m.until(lambda: m.reads[-1] == IR + 44)
+        m.xdata[0x7004] = 9
+        m.frame(KEYS[0])
+        m.until(lambda: m.reads[-1] == IR + 44)
+        self.assertNotIn(WDT, m.reg)
+        m.xdata[0x7004] = 8
+        m.dropped = 1
+        m.frame(KEYS[0])
+        m.until(lambda: m.reg.get(WDT + 8) == 3)
+        self.assertEqual(m.writes[-4:], RESET)
+        m.until(lambda: m.writes.count(RESET[-1]) == 2, 70000)
+
+    @unittest.skipUnless(
+        (os.getenv("HISTB_BL31") or os.getenv("GK6323_BL31")), "requires built BL31"
+    )
+    def test_linked(self) -> None:
+        """Verify the PSCI callback, SRAM contents and the entire BL31 window."""
+        root = Path(os.getenv("HISTB_BL31") or os.environ["GK6323_BL31"])
+        blob = (root / "bl31.bin").read_bytes()
+        listing = subprocess.check_output(
+            ["aarch64-linux-gnu-nm", "-S", root / "bl31/bl31.elf"], text=True
+        )
+        syms = {
+            fields[-1]: fields
+            for row in listing.splitlines()
+            if (fields := row.split())
+        }
+        base = 0x8020000
+
+        def data(name: str) -> bytes:
+            addr, size = (int(v, 16) for v in syms[name][:2])
+            self.assertTrue(base <= addr < addr + size <= base + len(blob))
+            return blob[addr - base : addr - base + size]
+
+        self.assertLessEqual(len(blob), 0x200000)
+        self.assertLessEqual(int(syms["__BL31_END__"][0], 16), base + 0x200000)
+        self.assertIn(
+            struct.pack("<Q", int(syms["gk6323_system_off"][0], 16)),
+            data("gk6323_psci_ops"),
+        )
+        self.assertEqual(data("power_keys"), struct.pack("<8I", *KEYS))
+        self.assertEqual(data("standby_code"), self.code + bytes(-len(self.code) % 4))

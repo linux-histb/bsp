@@ -1,0 +1,57 @@
+# China Mobile CM311-5 ZG
+
+`BOARD=cm311-5-mv033v02` · MV033V02 · [GK6323V100C](../../goke/gk6323v100c/README.md) · [Board diagram](docs/board.svg)
+
+Verified hardware uses 2 GiB single-rank LPDDR4, 8 GB eMMC, 100 Mb/s Ethernet, and Realtek RTL8761BTV Bluetooth 5.1 on UART2. WLAN and SDIO1 are disabled. Verify both the PCB marking and fitted memory population before deploying boot images.
+
+| Subsystem | Verified configuration |
+| --- | --- |
+| Boot | U-Boot 2026.10 (PIE entry at `0x00c10000` eMMC and `0x01010000` UART; v120 slot 6 for single-rank LPDDR4), TF-A BL31, 8051 PMOC, Linux 6.18.68 |
+| Storage | 8-bit 1.8 V HS400 at 100 MHz (~125 MB/s sequential read), with automatic fallback to 50 MHz high-speed SDR when calibration is absent or CMD21 fails |
+| Controls | Red LED `GPIO5_0`, green LED `GPIO5_4`, active-high Bluetooth enable `GPIO4_2` (owned by kernel drivers) |
+| Infrared | `rc-cm311` combines [seven factory NEC profiles](ir/README.md) (284 distinct scan codes); 8051 standby firmware wakes via cold reset on eight power codes |
+| Audio | Concurrent ALSA playback across HDMI (`PCM 0`) and Tianlai V730 stereo analog DAC (`PCM 1`) |
+| Display | Mali-450 with [headless Mesa Lima](../../../rootfs/mesa/README.md), V4L2 TDE 2D blitter (`gk-tde`), HDMI 2.0 deep color/YCbCr/HDR10/HLG/IEC 61937, and interrupt-driven HDMI CEC on GICv3 interrupt ID 179 |
+| Media | HiVXE-2.0 VDEC, VPSS (flips, 180-degree rotation, NV12/NV21/NV16/NV61), VENC, JPGD, and PNG with 384 MiB reusable CMA below 1 GiB (use tiled decoding for 1280×720 HEVC CTU32 and VP9) |
+| Runtime | 384 MiB LZ4 zram, 37-bit SoC hardware ID, USB2 manual role switch + DWC2 gadget UDC, hardware RNG `f8005200.rng`, Multicipher DMA (`AES-128/192/256` & `SHA-1/SHA-256`), and Armv8 Crypto Extensions |
+
+## Partition layout and migration
+
+Automated RAM rescue updates require an existing five-partition Linux layout on eMMC and only write `p4` and `p5`. First-time migration from the factory 22-partition Android layout is a separate manual procedure. Ranges below are relative to the eMMC user area with upper bounds excluded.
+
+| MiB range | Factory Android (22 partitions) | Linux (5 partitions) |
+| --- | --- | --- |
+| 0–1 | `fastboot` | `p1` bootloader |
+| 1–2 | `bootargs` and `bootargsbak` (512 KiB each) | `p2` environment |
+| 2–3 | `recovery` header | `p3` `hwconfig` (`HISTB-HWCONFIG-v1`) |
+| 3–19 | `recovery` body | `p4` daily kernel bundle |
+| 19–end | remaining partitions (`deviceinfo` at 22–24 MiB) | `p5` `HISTB_ROOTFS` ext4 |
+
+Factory `deviceinfo` (22–24 MiB) and Linux `p3` (2–3 MiB) use incompatible layouts and offsets. Extract the unit's MAC address and serial number from a verified full-disk backup into a private copy of [`device.example.conf`](device.example.conf) outside Git, then generate `p3` offline with `scripts/hwconfig_tool.py` as documented in [RAM rescue and updates](../../../rescue/README.md).
+
+## Bootloader and USB rescue files
+
+```sh
+export BOARD=cm311-5-mv033v02
+UBOOT_DONOR="$HOME/private/p1-original-fastboot.img" make uboot
+```
+
+`mkhistb_boot.py` compiles the open-source DDR register tables from text and extracts only the SHA-256-verified 48 KiB DDR PHY training `Auxcode` (`0x3000..0xefff`) from the local 1 MiB `p1` donor backup. Keep `fastboot-open.img` private.
+
+
+The USB rescue filename on the first FAT32 MBR partition is `CM311RSC.IMG`. Open-source U-Boot loads `CM311RSC.IMG` directly when no saved `p2` `bootcmd` overrides it; `bootargs-usb-rescue.img` provides a chunked low-memory fallback compatible with the stock non-relocated bootloader.
+
+## Peripheral verification
+
+UART2 boots at `115200 8E1` and switches to `1.5 Mbaud` three-wire H5 without hardware CTS flow control so idle controller wake-up cannot stall; see [Debian root filesystem](../../../rootfs/README.md) for firmware preparation and Object Push setup.
+
+With a CEC-capable TV connected (`HPD` high and EDID readable), copy `scripts/cec_verify_tool.py` to the board and run once per boot:
+
+```sh
+python3 cec_verify_tool.py status
+python3 cec_verify_tool.py configure
+python3 cec_verify_tool.py poll
+python3 cec_verify_tool.py --timeout 15000 receive
+```
+
+`configure` claims a playback logical address and enables remote-key passthrough to the Linux input subsystem. Physical TV bus acknowledgements and remote key events must be validated against an actual television.

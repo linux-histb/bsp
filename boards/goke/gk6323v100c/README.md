@@ -1,0 +1,32 @@
+# Goke GK6323V100C
+
+[soc.toml](soc.toml) defines the AArch32 standalone boot ABI.
+U-Boot stages a gzip uImage at `0x01ffffc0` and decompresses it to
+`0x12000000`. The trampoline places BL31 at `0x08020000`, the device
+tree at `0x20000` and the arm64 Image at `0x02000000`. A rescue
+bundle also places its initramfs at `0x10000000`.
+
+Linux reads its command line from the embedded DTB. Reserve the first
+page and the 2 MiB BL31 window. The VPSS physical DMA path requires
+its CMA pool below 1 GiB. The verified board reserves 384 MiB.
+
+See [board profiles](../../README.md) for memory population, pin
+assignments, bootloader inputs and the partition map.
+
+## Linux driver coverage
+
+A driver in the kernel tree does not prove that its pins are connected. The table describes SoC software support alongside the verified board profile. New paths need hardware tests before deployment.
+
+| Area | Implementation and limits |
+| --- | --- |
+| Boot and power | Position-independent AArch32 U-Boot uses text DDR tables. BL31 starts secondary cores and loads an 8051 program for infrared standby. A matching NEC key triggers a watchdog cold boot. There is no DDR resume path. |
+| Platform | The clock controller provides 54 IDs, including separate card phases, TMDS derived from the pixel clock and per-engine gates. SoC revision reports a 37-bit hardware ID. The architectural timer stays active. A disabled SP804 controller describes one clocksource and four CPU event windows. |
+| Storage | DW MMC supports 100 MHz HS400 eMMC, fallback to 50 MHz SDR, sleep callbacks and retuning. SD0 and SDIO1 have bank-aware clocks, phase settings and IOShare pad states. SD0 adds a switchable I/O supply. SDIO1 has an optional reset and card-detect sequencer. Both ports stay disabled. |
+| USB and buses | EHCI/OHCI host mode is the default. The shared USB2 PHY can route data to a DWC2 peripheral with bounded FIFOs and configfs ACM. Both sockets source VBUS. Isolate VBUS before any device-mode test. Three I2C controllers support reset, 400 kHz timing and arbitration-loss recovery. |
+| Networking and control | Fast Ethernet uses the optional OTP production selector for +3 or +5 internal PHY trim. UART2 carries RTL8761B Bluetooth. The kernel includes GPIO LEDs, a hardware RNG, an NEC keymap, a watchdog, thermal sensing and voltage control. |
+| Display and audio | Mali-450 Lima, VDP and HDMI 2.0 support CEC, RGB and YCbCr 4:4:4, 4:2:2 and 4:2:0, and 8/10/12-bit links. HDR10 and HLG require pre-encoded content. The direct RGB path retains eight-bit source precision. HDMI audio uses IEC 61937 over internal S/PDIF, N values derived from the 180-row ACR table and automatic CTS. AIAO and the V730 DAC allow separate playback. PAL/NTSC CVBS needs a verified SDATE/VDAC connection. |
+| Video | VDEC reserves 64-row linear slots and uses MDMA0 for MPEG-4 repeats. VPSS supports flips, 180-degree rotation and unscaled linear NV16/NV61 alongside NV12/NV21. VENC, JPEG and PNG use the media stack. The optional DVB demux handles transport-stream DMA with software PID filtering. |
+| Optional accelerators | V4L2 TDE handles copy, fill, composition, scaling and color conversion. Multicipher supplies DMA-backed AES ECB/CBC/CTR and SHA-1/SHA-256 with Crypto API self-tests. Confirm non-secure ownership before enabling either engine. |
+| Board-dependent I/O | FMC100 supports single-bit SPI NOR/NAND commands. PL022, the CT1642 display and key scanner, and two independent SCI serial lines require appropriate wiring and resources. |
+
+The SoC tree leaves TDE, Multicipher, demux, FMC100, PL022, KeyLED, SD0, SDIO1 and all five SP804 windows disabled by default; CM311-5 ZG enables TDE and Multicipher under open-source TF-A BL31. Enabling drivers in the kernel configuration alone does not activate disabled DT nodes.
