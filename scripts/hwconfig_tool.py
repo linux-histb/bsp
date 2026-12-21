@@ -63,13 +63,36 @@ def encode(identity: dict[str, str], plan: Plan | None = None) -> bytes:
     serial = identity["SERIAL"]
     plan = plan or current()
     offset = plan.layout["identity_offset"]
+    fmt = plan.layout["identity_format"]
     image = bytearray(plan.partition("identity")["num_sectors"] * 512)
+    if fmt == "skyworth-macid-v1":
+        image[offset : offset + 4] = (0x000022EA).to_bytes(4, "little")
+        image[offset + 4 : offset + 4 + len(serial)] = serial.encode()
+        image[offset + 132 : offset + 138] = bytes.fromhex(mac.replace(":", ""))
+        return bytes(image)
     text = f"{plan.board['identity_header']}\nmac={mac}\nserial={serial}\n".encode()
-    if plan.layout["identity_format"] == "histb-v1":
+    if fmt == "histb-v1":
         image[offset : offset + len(text)] = text
     image[offset + 160 : offset + 166] = bytes.fromhex(mac.replace(":", ""))
     image[offset + 168 : offset + 168 + len(serial)] = serial.encode()
     return bytes(image)
+
+
+def matches(raw: bytes, identity: dict[str, str], plan: Plan | None = None) -> bool:
+    """Verify an identity image without requiring factory fields to be zeroed."""
+    plan = plan or current()
+    if plan.layout["identity_format"] != "skyworth-macid-v1":
+        return raw == encode(identity, plan)
+    offset = plan.layout["identity_offset"]
+    expected_len = plan.partition("identity")["num_sectors"] * 512
+    mac = bytes.fromhex(identity["MAC"].replace(":", ""))
+    serial = identity["SERIAL"].encode()
+    return (
+        len(raw) == expected_len
+        and int.from_bytes(raw[offset : offset + 4], "little") == 0x000022EA
+        and raw[offset + 4 : offset + 36].split(b"\x00", 1)[0] == serial
+        and raw[offset + 132 : offset + 138] == mac
+    )
 
 
 if __name__ == "__main__":
@@ -79,13 +102,20 @@ if __name__ == "__main__":
     mode.add_argument("--compare", type=Path)
     mode.add_argument("--output", type=Path)
     options = parser.parse_args()
-    result = encode(profile(options.conf))
+    selected = current()
+    parsed = profile(options.conf, selected)
     if options.compare:
         check(
-            options.compare.is_file() and options.compare.read_bytes() == result,
+            options.compare.is_file()
+            and matches(options.compare.read_bytes(), parsed, selected),
             "hwconfig differs",
         )
-        print("hwconfig: exact partition match")
+        print("hwconfig: verified identity match")
     else:
+        check(
+            selected.layout["identity_format"] != "skyworth-macid-v1",
+            "skyworth-macid-v1 uses factory macid in place; --output is disabled",
+        )
+        result = encode(parsed, selected)
         with options.output.open("xb") as f:
             f.write(result)

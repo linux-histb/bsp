@@ -3,22 +3,28 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-bash scripts/lint.sh
+BOARD=$(python3 -c 'import json; print(json.load(open("sources.lock"))["default_board"])') \
+    bash scripts/lint.sh
 python3 scripts/privacy_scan.py --workspace
 for config in boards/*/*/board.toml; do
     board=$(basename "$(dirname "$config")")
     BOARD="$board" python3 scripts/board_plan.py >/dev/null
     echo "Validated plan: $board"
 done
-# Hardware-specific regression tests run against the verified reference.
-BOARD=$(python3 -c 'import json; print(json.load(open("sources.lock"))["default_board"])')
-export BOARD
-python3 scripts/board_plan.py >/dev/null
-echo "Validated plan: $BOARD"
-python3 -m unittest discover -s tests -p 'test_*.py' -v
-python3 -m unittest discover -s rescue/tests -p 'test_*.py' -v
-echo 'ARM64 QEMU file-only guard tests'
-HISTB_ARM_TEST=1 python3 -m unittest discover -s rescue/tests -p 'test_*.py' -v
+mapfile -t verified < <(
+    python3 -c 'import sys; sys.path.insert(0, "scripts"); from board_plan import verified_boards; print("\n".join(verified_boards()))'
+)
+unset HISTB_BL31
+for board in "${verified[@]}"; do
+    export BOARD="$board"
+    echo "=== Regression suite for verified board: $BOARD ==="
+    python3 scripts/board_plan.py >/dev/null
+    python3 -m unittest discover -s tests -p 'test_*.py' -v
+    python3 -m unittest discover -s rescue/tests -p 'test_*.py' -v
+    echo "ARM64 QEMU file-only guard tests ($BOARD)"
+    HISTB_ARM_TEST=1 python3 -m unittest discover -s rescue/tests -p 'test_*.py' -v
+done
 if [[ -n ${BSP_DIST:-} ]]; then
-    python3 tests/artifacts.py "$BSP_DIST"
+    BOARD=$(python3 -c 'import json, sys; print(json.loads(open(sys.argv[1]).read())["board"])' "$BSP_DIST/manifest.json") \
+        python3 tests/artifacts.py "$BSP_DIST"
 fi

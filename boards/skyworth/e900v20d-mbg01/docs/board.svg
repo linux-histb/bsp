@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="410" viewBox="0 0 900 410" role="img" aria-labelledby="title desc">
+<title id="title">5800-2AMBG01 · JU01 staggered SMD UART and SP01 switch</title>
+<desc id="desc">JU01 is below JU02 on the front-left edge with four staggered SMD pads: GND (top-left), 3V3 (second-right, leave open), RX (third-left) and TX (bottom-right). SP01 power switch sits between USB and DC+12V.</desc>
+<rect width="900" height="410" fill="#0d2231"/>
+<g font-family="Noto Sans, sans-serif" fill="#edf7f9">
+<text x="34" y="43" font-size="23" font-weight="bold">5800-2AMBG01 · JU01 staggered SMD UART and boot layout</text>
+<g fill="#133d43" stroke="#3a716d"><rect x="30" y="70" width="430" height="265" rx="12"/><rect x="485" y="70" width="385" height="265" rx="12"/></g>
+<g font-size="18"><text x="55" y="105">Front-left · JU01 staggered SMD pads</text><text x="508" y="105">Top-right · USB ports and SP01 switch</text></g>
+<g fill="#c9dce0" stroke="#e6be73" stroke-width="3">
+<rect x="65" y="132" width="36" height="18" rx="3"/>
+<rect x="115" y="177" width="36" height="18" rx="3" stroke="#ff8a65"/>
+<rect x="65" y="222" width="36" height="18" rx="3"/>
+<rect x="115" y="267" width="36" height="18" rx="3"/>
+</g>
+<g stroke="#80d9c3" stroke-width="2"><path d="M106 141H195 M156 186H195 M106 231H195 M156 276H195"/></g>
+<g font-size="17">
+<text x="206" y="147">1 (left) GND → adapter GND</text>
+<text x="206" y="192" fill="#ffb588">2 (right) 3V3 · Leave unconnected</text>
+<text x="206" y="237">3 (left) RX ← adapter TX</text>
+<text x="206" y="282">4 (right) TX → adapter RX</text>
+</g>
+<rect x="520" y="135" width="76" height="44" rx="6" fill="#b7c9cc"/><text x="536" y="163" fill="#0d2231" font-size="16">JB02</text>
+<rect x="615" y="135" width="76" height="44" rx="6" fill="#b7c9cc"/><text x="631" y="163" fill="#0d2231" font-size="16">JB01</text>
+<rect x="720" y="143" width="64" height="32" rx="6" fill="#80d9c3"/><text x="731" y="165" fill="#0d2231" font-size="16">SP01</text>
+<rect x="802" y="135" width="48" height="48" rx="6" fill="#273842" stroke="#80d9c3"/><text x="811" y="165" font-size="15">12V</text>
+<text x="512" y="226" font-size="16">• Do not press straight 2.54 mm 4-pin probes on JU01</text>
+<text x="512" y="256" font-size="16">• Both USB-A ports boot FAT32 E900RSC.IMG</text>
+<text x="512" y="286" font-size="16" fill="#ffb588">• USB VBUS is direct 5 V: never attach A-to-A host cables</text>
+<text x="36" y="378" font-size="17" fill="#90e4cf">115200 8N1 · 3.3 V TTL · Insulate pad 2 (3V3) · Daily boot &amp; USB rescue need no UART</text>
+</g></svg>

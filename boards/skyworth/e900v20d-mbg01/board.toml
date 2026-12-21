@@ -1,0 +1,55 @@
+board = "e900v20d-mbg01"
+soc = "gk6323v100c"
+soc_vendor = "goke"
+upstream = "e900v20d"
+defconfig = "e900v20d_defconfig"
+uboot_defconfig = "gk6323v100c_e900v20d_defconfig"
+release_config = "release.config"
+rescue_config = "rescue.config"
+zram = true
+zram_size = "384M"
+emmc_mode = "hs400"
+emmc_hz = 100000000
+has_trng = true
+has_cec = true
+has_media = true
+media_pool = "/reserved-memory/media-smmu@28000000"
+cma_base = 0x28000000
+cma_size = 0x18000000
+audio_card = "E900V20D"
+audio_links = ["hdmi:2", "dac:0"]
+rc_map = "rc-e900v20d"
+gpio_line_names = ["4:2:bluetooth-enable", "5:0:power", "5:1:ir", "5:4:net"]
+led_lines = ["5:0:keep", "5:1:keep", "5:4:keep"]
+led_names = [":power", ":indicator", ":lan"]
+dtb = "gk6323v100c-e900v20d.dtb"
+release = "6.18.68-e900v20d"
+compatible = ["skyworth,e900v20d", "goke,gk6323v100c"]
+forbidden_modules = ["cfg80211", "mac80211"]
+disabled_nodes = ["/soc/mmc@f9c40000", "/soc/serial@f8b03000"]
+gpio_links = ["/soc/serial@f8b02000/bluetooth enable-gpios /soc/gpio@f8b24000 2 0"]
+node_compatibles = ["/soc/serial@f8b02000/bluetooth realtek,rtl8761b-bt", "/soc/blitter@f8c10000 goke,gk6323v100c-tde", "/soc/crypto@f9a00000 goke,gk6323v100c-multicipher"]
+required_modules = ["bluetooth", "btrtl", "hci_uart", "uhid", "rfcomm", "bnep", "hidp", "gk-tde", "gk6323-multicipher"]
+modaliases = ["of:N*T*Crealtek,rtl8761b-bt hci_uart", "of:N*T*Crealtek,rtl8761b-btC* hci_uart", "of:N*T*Cgoke,gk6323v100c-tde gk_tde", "of:N*T*Cgoke,gk6323v100c-tdeC* gk_tde", "of:N*T*Cgoke,gk6323v100c-multicipher gk6323_multicipher", "of:N*T*Cgoke,gk6323v100c-multicipherC* gk6323_multicipher"]
+rescue_modules = ["vfat", "nls_cp437", "nls_iso8859-1", "leds-gpio", "evdev", "rc-e900v20d", "ir-nec-decoder", "ir-hix5hd2"]
+required_nodes = ["/soc/mmc@f9830000", "/soc/ethernet@f9c30000", "/soc/usb@f9890000", "/soc/ir@f8001000", "/soc/gpio@f8b24000", "/soc/serial@f8b02000", "/soc/serial@f8b02000/bluetooth", "/soc/blitter@f8c10000", "/soc/crypto@f9a00000"]
+console = "earlycon=pl011,0xf8b00000 console=ttyAMA0,115200n8"
+root_args = "root=/dev/mmcblk0p25 rdinit=/init rootfstype=ext4 rootwait rw net.ifnames=0 mmcblk.perdev_minors=32"
+ram_args = "rdinit=/init ro devtmpfs.mount=0 net.ifnames=0 panic=0 mmcblk.perdev_minors=32"
+bootdelay = 2
+baudrate = 115200
+identity_header = "SKYWORTH-MACID-v1"
+profile = "e900v20d-dev1.conf"
+rescue_name = "HiSTB-RAM-rescue"
+rescue_hostname = "histb-rescue"
+flash_enabled = true
+maturity = "verified"
+external_modules = []
+allow_daily_initrd = true
+pmoc_wake_keys = [0x23dcfd01, 0x23dc4cb3, 0x23dcdd22, 0x23dcff00, 0x23dc4db2, 0x23dcd728]
+pmoc_led_mode = "retain"
+uboot_dtb_mode = "separate"
+uboot_main_reg = "gk6323v100c-mbg01-lpddr4-2g.reg.txt"
+uboot_reg_slots = ["0=gk6323v100c-mbg01-lpddr4-2g.reg.txt", "7=gk6323v100c-mbg01-lpddr4-2g.reg.txt"]
+reserved_ir_keys = [0x2281, 0x2282]
+post_build_tests = ["test_hdmi_cec.py", "test_ir.py", "test_gk6323_pmoc_8051.py"]

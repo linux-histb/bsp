@@ -28,54 +28,51 @@ static uint32_t gate = 0x90;
 static uint32_t watchdog[0x1000 / 4];
 static bool corrupt;
 
-static uint32_t *reg(uintptr_t addr)
-{
-	assert(!(addr & 3));
-	if (addr >= 0xf8400000 && addr < 0xf8410000)
-		return ram + (addr - 0xf8400000) / 4;
-	if (addr >= GK6323_WDT0 && addr < GK6323_WDT0 + 0x1000)
-		return watchdog + (addr - GK6323_WDT0) / 4;
-	if (addr == 0xf8000080)
-		return &gen0;
-	assert(addr == GK6323_WDT_GATE);
-	return &gate;
+static uint32_t *reg(uintptr_t addr) {
+  assert(!(addr & 3));
+  if (addr >= 0xf8400000 && addr < 0xf8410000)
+    return ram + (addr - 0xf8400000) / 4;
+  if (addr >= GK6323_WDT0 && addr < GK6323_WDT0 + 0x1000)
+    return watchdog + (addr - GK6323_WDT0) / 4;
+  if (addr == 0xf8000080)
+    return &gen0;
+  assert(addr == GK6323_WDT_GATE);
+  return &gate;
 }
 
-static uint32_t mmio_read_32(uintptr_t addr)
-{
-	if (addr == 0xf8407000 && ram[0xf000 / 4])
-		return 0xa5;
-	return *reg(addr) ^ (corrupt && addr == 0xf8400004);
+static uint32_t mmio_read_32(uintptr_t addr) {
+  if (addr == 0xf8407000 && ram[0xf000 / 4])
+    return 0xa5;
+  return *reg(addr) ^ (corrupt && addr == 0xf8400004);
 }
 
-static void mmio_write_32(uintptr_t addr, uint32_t value)
-{
-	*reg(addr) = value;
+static void mmio_write_32(uintptr_t addr, uint32_t value) {
+  *reg(addr) = value;
 }
 
-static void mmio_clrsetbits_32(uintptr_t addr, uint32_t mask, uint32_t val)
-{
-	*reg(addr) = (*reg(addr) & ~mask) | val;
+static void mmio_clrsetbits_32(uintptr_t addr, uint32_t mask, uint32_t val) {
+  *reg(addr) = (*reg(addr) & ~mask) | val;
 }
 
 void gk6323_gic_cpuif_disable(void) {}
 
 #include "pmoc.c"
 
-int main(void)
-{
-	assert(load_standby());
-	assert(ram[0x7004 / 4] == 8 && !ram[0x7028 / 4]);
-	ram[0xf000 / 4] = 1;
-	assert(!load_standby());
-	ram[0xf000 / 4] = 0;
-	corrupt = true;
-	assert(!load_standby());
-	corrupt = false;
-	if (!setjmp(park))
-		gk6323_system_off();
-	assert(gate == 0x81 && !gen0 && ram[0xf000 / 4] == 1);
-	assert(!watchdog[2] && watchdog[3] == 1);
-	assert(ram[0x7004 / 4] == 8 && !ram[0x7028 / 4]);
-	return fwrite(ram, 1, 0x8000, stdout) == 0x8000 ? 0 : 1;
+int main(void) {
+  assert(load_standby());
+  assert(ram[0x7004 / 4] == ARRAY_SIZE(power_keys) &&
+         !ram[(0x7008 + 4 * ARRAY_SIZE(power_keys)) / 4]);
+  ram[0xf000 / 4] = 1;
+  assert(!load_standby());
+  ram[0xf000 / 4] = 0;
+  corrupt = true;
+  assert(!load_standby());
+  corrupt = false;
+  if (!setjmp(park))
+    gk6323_system_off();
+  assert(gate == 0x81 && !gen0 && ram[0xf000 / 4] == 1);
+  assert(!watchdog[2] && watchdog[3] == 1);
+  assert(ram[0x7004 / 4] == ARRAY_SIZE(power_keys) &&
+         !ram[(0x7008 + 4 * ARRAY_SIZE(power_keys)) / 4]);
+  return fwrite(ram, 1, 0x8000, stdout) == 0x8000 ? 0 : 1;
 }

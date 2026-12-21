@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""Compare the selected kernel map with all factory NEC profiles."""
+"""Compare the selected IR maps with factory NEC profiles."""
 
 import re
 import sys
@@ -18,8 +18,9 @@ class FactoryIR(unittest.TestCase):
 
     def test_profiles(self) -> None:
         """Each scan code belongs to exactly one factory profile."""
-        paths = sorted((TOP / current().directory / "ir").glob("*.toml"))
-        self.assertEqual(len(paths), 7)
+        plan = current()
+        paths = sorted((TOP / plan.directory / "ir").glob("*.toml"))
+        self.assertGreater(len(paths), 0)
         expected = {}
         sizes = []
         for path in paths:
@@ -30,15 +31,24 @@ class FactoryIR(unittest.TestCase):
                 code = int(scan, 0)
                 self.assertNotIn(code, expected, path.name)
                 expected[code] = key
-        self.assertEqual(sizes, [31, 44, 55, 34, 48, 41, 31])
-        self.assertEqual(len(expected), 284)
-        self.assertEqual(list(expected.values()).count("KEY_POWER"), 8)
+        self.assertEqual(
+            list(expected.values()).count("KEY_POWER"),
+            len(plan.board["pmoc_wake_keys"]),
+        )
+        if plan.board["board"] == "cm311-5-mv033v02":
+            self.assertEqual(sizes, [31, 44, 55, 34, 48, 41, 31])
+            self.assertEqual(len(expected), 284)
+        elif plan.board["board"] == "e900v20d-mbg01":
+            self.assertEqual(sizes, [216])
+            self.assertEqual(len(expected), 216)
+        if not plan.board["rc_map"]:
+            return
         if not LINUX.is_dir():
             self.skipTest("run make prepare for the Linux comparison")
         text = (
-            LINUX / "drivers/media/rc/keymaps" / (current().board["rc_map"] + ".c")
+            LINUX / "drivers/media/rc/keymaps" / (plan.board["rc_map"] + ".c")
         ).read_text()
         rows = re.findall(r"\{\s*(0x[0-9a-fA-F]+),\s*(KEY_\w+)\s*\}", text)
         actual = {int(scan, 16): key for scan, key in rows}
-        self.assertEqual(len(rows), 284)
+        self.assertEqual(len(rows), len(expected))
         self.assertEqual(actual, expected)

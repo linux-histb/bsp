@@ -71,12 +71,12 @@ make uboot
 ```text
 BootROM (SoC)
   └─► U-Boot 2026.10 PIE (p1：开源 DDR 寄存器表 + 本地 Auxcode)
-        ├─► USB FAT32 救援 (CM311RSC.IMG) ──► 只读硬件诊断 / 受控更新 p4+p5
-        └─► eMMC 日常内核包 (p4)
+        ├─► USB FAT32 救援 (CM311RSC.IMG / E900RSC.IMG) ──► 只读硬件诊断 / 受控分区更新
+        └─► eMMC 日常内核包 (p4 / p15)
               └─► AArch32 至 AArch64 交接跳板
                     └─► TF-A BL31（含开源 8051 NEC 红外待机/唤醒固件）
                           └─► Linux 6.18.y（设备树与内核模块）
-                                └─► Debian 13 根盘（p5：HISTB_ROOTFS + p3 MAC 恢复）
+                                └─► Debian 13 根盘（p5 / p25 + 原机网卡地址恢复）
 ```
 
 ## 核心能力
@@ -85,14 +85,15 @@ BootROM (SoC)
 - `sources.lock` 锁定 U-Boot、TF-A、Linux 提交与源码树及 Debian arm64 救援包哈希，并输出 `build-provenance.json` 分段溯源摘要。
 - 提供 AArch32 至 AArch64 BL31 启动交接跳板与开源 8051 NEC 红外待机唤醒固件。
 - 支持按板独立构建、共享只读源码、精确到扇区的分区表和板级根文件系统覆盖层。
-- 已验证的五分区机型支持纯内存只读硬件诊断（`histb-diag`）以及带双键红外确认或显式单次触发的 `p4`/`p5` 受控更新。
-- 独立提供基于 `mmdebstrap` 的 Debian 13（`trixie`）arm64 根盘装配流程（卷标 `HISTB_ROOTFS`，支持 `HISTB-HWCONFIG-v1` 网卡地址恢复）。
+- 已验证板型支持纯内存只读硬件诊断（`histb-diag`）以及带双键红外确认或显式单次触发的内核/根分区（五分区 `p4`/`p5` 或扇区保留布局 `p15`/`p25`）受控更新。
+- 独立提供基于 `mmdebstrap` 的 Debian 13（`trixie`）arm64 根盘装配流程（支持板级卷标与 `HISTB-HWCONFIG-v1` 或原厂 `skyworth-macid-v1` 网卡地址恢复）。
 
 ## 已验证设备
 
 | BOARD | 设备 | SoC | 已验证软件栈 |
 | --- | --- | --- | --- |
 | `cm311-5-mv033v02` | [China Mobile CM311-5 ZG (MV033V02)](boards/cmcc/cm311-5-mv033v02/README.md) | [GK6323V100C](boards/goke/gk6323v100c/README.md) | U-Boot 2026.10、TF-A BL31 + 8051 PMOC、Linux 6.18.y、Debian 13 |
+| `e900v20d-mbg01` | [Skyworth E900V20D (5800-2AMBG01)](boards/skyworth/e900v20d-mbg01/README.md) | [GK6323V100C](boards/goke/gk6323v100c/README.md) | U-Boot 2026.10、TF-A BL31 + 8051 PMOC、Linux 6.18.y、Debian 13 |
 
 CI 检查所有板级配置，自动构建已验证的配置。此处只列出经过实机验证的硬件版本。
 

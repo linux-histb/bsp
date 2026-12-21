@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Authorization binds board ID, vendor, compatible strings, chip and layout.
+# It says nothing about completion of physical hardware tests.
+[approved]
+e900v20d-mbg01 = "b2e61b7d016d464da5bbaad6d090259561008182fbb7c5c3acc18bed49147270"

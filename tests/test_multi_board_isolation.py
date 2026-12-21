@@ -21,7 +21,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rootfs"))
 from assemble_p5 import configure
-from board_plan import LOCK, MIB, TOP, Plan, current, resolve
+from board_plan import LOCK, MIB, TOP, Plan, current, resolve, verified_boards
 from bootargs_tool import bootargs, command, decode, encode, parts, simulate
 from compile_board import standby
 from flash_plan import check_daily, make
@@ -143,7 +143,7 @@ class Isolation(unittest.TestCase):
             led_lines=["5:4:on", "5:0:off", "4:3:off"],
             led_names=["green:power", "red:status", "blue:net"],
             gpio_line_names=[*base.board["gpio_line_names"], "4:3:blue-net"],
-            pmoc_wake_keys=base.board["pmoc_wake_keys"][:6],
+            pmoc_wake_keys=[k ^ 0x0101 for k in base.board["pmoc_wake_keys"][:6]],
             pmoc_led_mode="retain",
         )
         soc = self.root / "boards/hisilicon/test-chip"
@@ -207,7 +207,7 @@ class Isolation(unittest.TestCase):
 
     def test_isolation(self) -> None:
         """Check every cross-board pair, including an identical compatible list."""
-        plans = [self.ref, *self.plans()]
+        plans = [*[resolve(b) for b in verified_boards()], *self.plans()]
         for plan in plans:
             payload = image(plan)
             self.assertEqual(check_daily(payload, plan), plan.board["release"])
@@ -218,15 +218,19 @@ class Isolation(unittest.TestCase):
                         self.assertRaises(ValueError),
                     ):
                         check_daily(payload, other)
+        env_plan = next(x for x in plans if x.layout["env_format"] != "none")
         with patch.dict(os.environ, BOARD="no-such-board"):
             self.assertEqual(
-                decode(encode(False, plans[1]), plans[1])["bootargs"],
-                bootargs(plans[1]),
+                decode(encode(False, env_plan), env_plan)["bootargs"],
+                bootargs(env_plan),
             )
             self.assertRaises(ValueError, encode)
         with patch.dict(os.environ, HISTB_DIAGNOSTIC="1"):
             self.assertFalse(current().flash_enabled)
-            self.assertEqual(bootargs(current(), True).count(")ro"), 5)
+            self.assertEqual(
+                bootargs(current(), True).count(")ro"),
+                len(current().layout["partitions"]),
+            )
         self.assertTrue(current().flash_enabled)
 
     def test_compile(self) -> None:

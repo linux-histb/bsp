@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import package
-from board_plan import LOCK, TOP, current
+from board_plan import TOP, current, verified_boards
 from image_contract import check_modules
 
 
@@ -22,7 +22,7 @@ class WiredBoard(unittest.TestCase):
 
     def test_sources_and_devices(self) -> None:
         """Require the standalone kernel configuration and disabled SDIO."""
-        self.assertEqual(self.bt.board["board"], LOCK["default_board"])
+        self.assertIn(self.bt.board["board"], verified_boards())
         self.assertTrue(self.bt.board["defconfig"].endswith("_defconfig"))
         self.assertEqual(
             set(self.bt.sources), {"linux", "trusted-firmware-a", "u-boot"}
@@ -44,7 +44,8 @@ class WiredBoard(unittest.TestCase):
         header = subprocess.check_output(
             [sys.executable, TOP / "scripts/layout_header.py"]
         )
-        self.assertIn(b'#define IDENTITY_HEADER "HISTB-HWCONFIG-v1"', header)
+        expected_hdr = f'#define IDENTITY_HEADER "{self.bt.board["identity_header"]}"'
+        self.assertIn(expected_hdr.encode(), header)
         self.assertIn(self.bt.board["compatible"][0].encode(), header)
         self.assertIn(b"#define FLASH_ENABLED 1", header)
 

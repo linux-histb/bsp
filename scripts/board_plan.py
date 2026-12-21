@@ -275,7 +275,7 @@ def normalize_layout(path: Path, soc: Soc) -> NormalizedLayout:
         or data["disk_sectors"] not in (0, limit)
         or data["outer_container"] not in ("uimage", "android-v1-16k")
         or data["partition_source"] not in ("cmdline", "native")
-        or data["identity_format"] not in ("histb-v1", "binary-v1")
+        or data["identity_format"] not in ("histb-v1", "binary-v1", "skyworth-macid-v1")
         or not re.fullmatch(r"[A-Z0-9_]{1,8}\.IMG", data["usb_file"])
         or not re.fullmatch(r"[A-Za-z0-9_-]{1,16}", data["root_label"])
         or identifier(data["daily_file"]).lower()
@@ -769,8 +769,14 @@ def resolve(board_id: str, root: Path = TOP, lock: dict = LOCK) -> Plan:
     if not board["flash_enabled"]:
         return plan
     digest = plan.policy_digest
-    approved = tomllib.loads((board_dir / "flash-policy.toml").read_text())["approved"]
-    if approved.get(board_id) != digest:
+    raw_policy = tomllib.loads((board_dir / "flash-policy.toml").read_text())
+    approved = raw_policy.get("approved")
+    if (
+        set(raw_policy) != {"approved"}
+        or not isinstance(approved, dict)
+        or set(approved) != {board_id}
+        or approved.get(board_id) != digest
+    ):
         raise ValueError("Board or geometry missing from flash policy")
     return Plan(vendor, board, soc, layout, sources, True)
 

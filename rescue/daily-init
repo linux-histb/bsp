@@ -31,6 +31,11 @@ mount -t ext4 -o ro,noload "$ROOT_DEVICE" /newroot
 [ -x /newroot/sbin/init ]
 cmp /etc/histb-layout /newroot/etc/histb-layout
 umount /newroot
+for node in /dev/mmcblk0p* /dev/mmcblk0boot*; do
+    if [ -b "$node" ] && [ "$node" != "$ROOT_DEVICE" ]; then
+        blockdev --setro "$node" || true
+    fi
+done
 mount -t ext4 -o rw "$ROOT_DEVICE" /newroot
 for fs in proc sys dev; do
     mount --move "/$fs" "/newroot/$fs"

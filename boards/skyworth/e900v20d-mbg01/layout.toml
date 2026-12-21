@@ -1,0 +1,171 @@
+kind = "emmc-sectors-v1"
+sector_size = 512
+disk_sectors = 15147008
+min_sectors = 15147008
+kernel_partition = "p15"
+kernel_window_bytes = 15728640
+root_partition = "p25"
+identity_partition = "p17"
+identity_offset = 0
+identity_format = "skyworth-macid-v1"
+env_format = "none"
+outer_container = "android-v1-16k"
+inner_load = 0x01ffffc0
+daily_file = "E900DAY.IMG"
+usb_file = "E900RSC.IMG"
+root_label = "E900_ROOT"
+protected_ranges = [
+  { start_lba = 0, num_sectors = 229376 },
+  { start_lba = 260096, num_sectors = 10240 },
+  { start_lba = 270336, num_sectors = 6680576 },
+]
+
+[[partitions]]
+index = 1
+name = "fastboot"
+start_lba = 0
+num_sectors = 2048
+
+[[partitions]]
+index = 2
+name = "bootargs"
+start_lba = 2048
+num_sectors = 1024
+
+[[partitions]]
+index = 3
+name = "bootargsbak"
+start_lba = 3072
+num_sectors = 1024
+
+[[partitions]]
+index = 4
+name = "recovery"
+start_lba = 4096
+num_sectors = 40960
+
+[[partitions]]
+index = 5
+name = "deviceinfo"
+start_lba = 45056
+num_sectors = 4096
+
+[[partitions]]
+index = 6
+name = "securestore"
+start_lba = 49152
+num_sectors = 16384
+
+[[partitions]]
+index = 7
+name = "atf"
+start_lba = 65536
+num_sectors = 4096
+
+[[partitions]]
+index = 8
+name = "baseparam"
+start_lba = 69632
+num_sectors = 16384
+
+[[partitions]]
+index = 9
+name = "pqparam"
+start_lba = 86016
+num_sectors = 16384
+
+[[partitions]]
+index = 10
+name = "dtbo"
+start_lba = 102400
+num_sectors = 4096
+
+[[partitions]]
+index = 11
+name = "logo"
+start_lba = 106496
+num_sectors = 20480
+
+[[partitions]]
+index = 12
+name = "logobak"
+start_lba = 126976
+num_sectors = 20480
+
+[[partitions]]
+index = 13
+name = "fastplay"
+start_lba = 147456
+num_sectors = 40960
+
+[[partitions]]
+index = 14
+name = "recoverybak"
+start_lba = 188416
+num_sectors = 40960
+
+[[partitions]]
+index = 15
+name = "boot"
+start_lba = 229376
+num_sectors = 40960
+
+[[partitions]]
+index = 16
+name = "misc"
+start_lba = 270336
+num_sectors = 16384
+
+[[partitions]]
+index = 17
+name = "macid"
+start_lba = 286720
+num_sectors = 16384
+
+[[partitions]]
+index = 18
+name = "skparam"
+start_lba = 303104
+num_sectors = 32768
+
+[[partitions]]
+index = 19
+name = "trustedcore"
+start_lba = 335872
+num_sectors = 40960
+
+[[partitions]]
+index = 20
+name = "system"
+start_lba = 376832
+num_sectors = 2621440
+
+[[partitions]]
+index = 21
+name = "cache"
+start_lba = 2998272
+num_sectors = 1638400
+
+[[partitions]]
+index = 22
+name = "vendor"
+start_lba = 4636672
+num_sectors = 655360
+
+[[partitions]]
+index = 23
+name = "backup"
+start_lba = 5292032
+num_sectors = 1638400
+
+[[partitions]]
+index = 24
+name = "private"
+start_lba = 6930432
+num_sectors = 20480
+
+[[partitions]]
+index = 25
+name = "userdata"
+start_lba = 6950912
+num_sectors = 8196096

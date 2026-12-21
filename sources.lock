@@ -4,16 +4,16 @@
   "sources": {
     "u-boot": {
       "branch": "histb",
-      "commit": "a460338ed9f9b770383ae25cf1129d5a4f1c6417",
-      "tree": "443efc43acbba380030b74a6d056127727009d15",
+      "commit": "a0568ddd7eb82a25fe9ed6358ace8db1c8c2dc86",
+      "tree": "4cf035826d3c8deb4de2013d371974fbb35fd59c",
       "url": "https://github.com/linux-histb/u-boot.git",
       "tag": "v2026.10",
       "base": "5508406582f6f7120dce0c4b3059819a41788db2"
     },
     "linux": {
       "branch": "histb-6.18.y",
-      "commit": "12d678c7f3b60131d23e44f4971329d912610fa5",
-      "tree": "d712767dab601642d8a7534b8401847d0764698a",
+      "commit": "cfcb748c17bfde873829437eadb8e79f8327a660",
+      "tree": "c09cb1d48c3a28c6d8ae36bf1b0e0b2e9843a80b",
       "url": "https://github.com/linux-histb/linux.git"
     },
     "trusted-firmware-a": {

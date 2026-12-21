@@ -72,12 +72,12 @@ Outputs are written under `out/$BOARD/`: `dist/` holds daily and rescue images, 
 ```text
 BootROM (SoC)
   └─► U-Boot 2026.10 PIE (p1: open-source DDR register tables + local Auxcode)
-        ├─► USB FAT32 rescue (CM311RSC.IMG) ──► Read-only diagnostics / guarded p4+p5 flash
-        └─► eMMC daily bundle (p4)
+        ├─► USB FAT32 rescue (CM311RSC.IMG / E900RSC.IMG) ──► Read-only diagnostics / guarded flash
+        └─► eMMC daily bundle (p4 / p15)
               └─► AArch32-to-AArch64 trampoline
                     └─► TF-A BL31 (+ 8051 NEC IR standby/wake firmware)
                           └─► Linux 6.18.y (DTB + modules)
-                                └─► Debian 13 rootfs (p5: HISTB_ROOTFS + p3 MAC restore)
+                                └─► Debian 13 rootfs (p5 / p25 + factory MAC restore)
 ```
 
 ## What it provides
@@ -93,6 +93,7 @@ BootROM (SoC)
 | BOARD | Device | SoC | Verified stack |
 | --- | --- | --- | --- |
 | `cm311-5-mv033v02` | [China Mobile CM311-5 ZG (MV033V02)](boards/cmcc/cm311-5-mv033v02/README.md) | [GK6323V100C](boards/goke/gk6323v100c/README.md) | U-Boot 2026.10, TF-A BL31 + 8051 PMOC, Linux 6.18.y, Debian 13 |
+| `e900v20d-mbg01` | [Skyworth E900V20D (5800-2AMBG01)](boards/skyworth/e900v20d-mbg01/README.md) | [GK6323V100C](boards/goke/gk6323v100c/README.md) | U-Boot 2026.10, TF-A BL31 + 8051 PMOC, Linux 6.18.y, Debian 13 |
 
 CI validates every discovered plan and builds verified profiles. Only physically verified revisions are listed here.
 
@@ -101,7 +102,7 @@ CI validates every discovered plan and builds verified profiles. Only physically
 - Build targets generate ordinary host files and never write to block devices.
 - Donor `p1` backups, 48 KiB DDR training `Auxcode`, `HISTB-HWCONFIG-v1` device profiles, SSH keys, and personalized boot images must stay outside Git; `scripts/privacy_scan.py` blocks accidental commits.
 - RAM rescue runs Dropbear with public-key authentication on port `2222` using an ephemeral host key whose fingerprint is printed to the serial console.
-- On the verified five-partition profile, automated recovery writes only `p4` (kernel bundle) and `p5` (`HISTB_ROOTFS` ext4) on an existing five-partition Linux layout; first-time migration from factory Android and writes to `p1`–`p3` remain manual procedures.
+- Automated USB recovery writes only the declared kernel and root partitions (`p4`/`p5` on the five-partition profile, or `p15`/`p25` on the 25-partition sector map) while locking all other partitions read-only; first-time migration from factory Android and bootloader writes remain separate procedures.
 
 ## Documentation
 

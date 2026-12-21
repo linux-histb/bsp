@@ -8,7 +8,7 @@ bundle also places its initramfs at `0x10000000`.
 
 Linux reads its command line from the embedded DTB. Reserve the first
 page and the 2 MiB BL31 window. The VPSS physical DMA path requires
-its CMA pool below 1 GiB. The verified board reserves 384 MiB.
+its CMA pool below 1 GiB. Verified boards reserve 384 MiB.
 
 See [board profiles](../../README.md) for memory population, pin
 assignments, bootloader inputs and the partition map.
@@ -29,4 +29,4 @@ A driver in the kernel tree does not prove that its pins are connected. The tabl
 | Optional accelerators | V4L2 TDE handles copy, fill, composition, scaling and color conversion. Multicipher supplies DMA-backed AES ECB/CBC/CTR and SHA-1/SHA-256 with Crypto API self-tests. Confirm non-secure ownership before enabling either engine. |
 | Board-dependent I/O | FMC100 supports single-bit SPI NOR/NAND commands. PL022, the CT1642 display and key scanner, and two independent SCI serial lines require appropriate wiring and resources. |
 
-The SoC tree leaves TDE, Multicipher, demux, FMC100, PL022, KeyLED, SD0, SDIO1 and all five SP804 windows disabled by default; CM311-5 ZG enables TDE and Multicipher under open-source TF-A BL31. Enabling drivers in the kernel configuration alone does not activate disabled DT nodes.
+The SoC tree leaves TDE, Multicipher, demux, FMC100, PL022, KeyLED, SD0, SDIO1 and all five SP804 windows disabled by default; CM311-5 ZG and Skyworth E900V20D (MBG01) enable TDE and Multicipher under open-source TF-A BL31; CM311-5 ZG drives the PWM voltage regulator while MBG01 retains its fixed BootROM supply rails. Enabling drivers in the kernel configuration alone does not activate disabled DT nodes.

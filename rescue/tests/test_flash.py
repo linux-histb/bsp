@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import bootargs_tool as boot
 import hwconfig_tool as hw
 from flash_plan import make
-from layout_header import partition_table
+from layout_header import identity_offsets, partition_table
 from package import boot_bytes, verify_boot
 from sources import sha
 
@@ -470,7 +470,8 @@ class Recovery(unittest.TestCase):
         self.prepare()
         p = self.usb / self.ipart
         d = bytearray(p.read_bytes())
-        d[self.plan.layout["identity_offset"] + 160] ^= 1
+        mac_off = identity_offsets(self.plan.layout["identity_format"])[0]
+        d[self.plan.layout["identity_offset"] + mac_off] ^= 1
         p.write_bytes(d)
         self.start = self.hashes()
         self.check_run()

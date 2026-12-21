@@ -37,21 +37,36 @@ class Board(unittest.TestCase):
 
     def test_layout(self) -> None:
         """Check the layout, boot command length and candidate keymaps."""
-        self.assertEqual(
-            boot.parts(boot.current()),
-            "blkdevparts=mmcblk0:1M(fastboot),1M(bootargs),1M(hwconfig),16M(kernel),-(rootfs)",
-        )
-        self.assertEqual(len(boot.command(True)), 446)
-        self.assertIn("mmc read 0 0x1ffffc0 0x1800 0x8000", boot.command(True))
-        self.assertEqual(boot.current().partition("root")["start_lba"] // 2048, 19)
-        self.assertEqual(
-            len(list(((TOP / boot.current().directory) / "ir").glob("*.toml"))), 7
-        )
-        for keymap in ((TOP / boot.current().directory) / "ir").glob("*.toml"):
+        plan = boot.current()
+        keymaps = list(((TOP / plan.directory) / "ir").glob("*.toml"))
+        self.assertGreaterEqual(len(keymaps), 1)
+        for keymap in keymaps:
             self.assertIn("protocols", tomllib.loads(keymap.read_text()))
+        if plan.layout["env_format"] != "none":
+            self.assertEqual(
+                boot.parts(plan),
+                "blkdevparts=mmcblk0:1M(fastboot),1M(bootargs),1M(hwconfig),16M(kernel),-(rootfs)",
+            )
+            self.assertEqual(len(boot.command(True)), 446)
+            self.assertIn("mmc read 0 0x1ffffc0 0x1800 0x8000", boot.command(True))
+            self.assertEqual(plan.partition("root")["start_lba"] // 2048, 19)
+            self.assertEqual(len(keymaps), 7)
+        else:
+            self.assertEqual(len(plan.layout["partitions"]), 25)
+            self.assertTrue(
+                boot.parts(plan).startswith(
+                    "blkdevparts=mmcblk0:1M(fastboot),524288(bootargs),524288(bootargsbak),"
+                )
+            )
+            self.assertEqual(plan.partition("kernel")["index"], 15)
+            self.assertEqual(plan.partition("identity")["index"], 17)
+            self.assertEqual(plan.partition("root")["index"], 25)
 
     def test_crc_and_boot_model(self) -> None:
         """Detect bit flips and distinguish fallback from controller hangs."""
+        if boot.current().layout["env_format"] == "none":
+            self.assertRaisesRegex(ValueError, "No U-Boot environment", boot.encode)
+            return
         for flag, crc, expected in [
             (
                 False,
@@ -96,6 +111,12 @@ class Board(unittest.TestCase):
 
     def test_usb_loader(self) -> None:
         """Check the stack gap, word counts, contiguous copies and eMMC fallback."""
+        if boot.current().layout["env_format"] == "none":
+            self.assertEqual(boot.current().usb_limit, 0xFC0000)
+            self.assertRaisesRegex(
+                ValueError, "No U-Boot environment", boot.encode, True
+            )
+            return
         env = boot.decode(boot.encode(True))
         self.assertEqual(env["usb_pgood_delay"], "200000")
         self.assertEqual(env["verify"], "y")
@@ -147,14 +168,37 @@ class Board(unittest.TestCase):
 
     def test_identity(self) -> None:
         """Compare the board identity header and the two factory records."""
-        d = hw.profile((TOP / boot.current().directory) / "device.example.conf")
+        plan = boot.current()
+        conf = (TOP / plan.directory) / "device.example.conf"
+        d = hw.profile(conf)
         img = hw.encode(d)
-        self.assertEqual(img[160:166], bytes.fromhex("020000000001"))
-        self.assertIn(d["SERIAL"].encode(), img[168:200])
-        self.assertEqual(len(img), MIB)
-        self.assertIn(("mac=" + d["MAC"]).encode(), img[:160])
+        self.assertTrue(hw.matches(img, d, plan))
         self.assertRaises(ValueError, hw.keys, "")
-        self.assertTrue(img.startswith(b"HISTB-HWCONFIG-v1\n"))
+        if plan.layout["identity_format"] == "skyworth-macid-v1":
+            self.assertEqual(int.from_bytes(img[:4], "little"), 0x000022EA)
+            self.assertEqual(img[4:36].split(b"\x00", 1)[0], d["SERIAL"].encode())
+            self.assertEqual(img[132:138], bytes.fromhex("020000000001"))
+            self.assertEqual(len(img), 8 * MIB)
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp) / "refused.img"
+                run = subprocess.run(
+                    [
+                        sys.executable,
+                        TOP / "scripts/hwconfig_tool.py",
+                        "--output",
+                        out,
+                        conf,
+                    ],
+                    capture_output=True,
+                )
+                self.assertNotEqual(run.returncode, 0)
+                self.assertFalse(out.exists())
+        else:
+            self.assertEqual(img[160:166], bytes.fromhex("020000000001"))
+            self.assertIn(d["SERIAL"].encode(), img[168:200])
+            self.assertEqual(len(img), MIB)
+            self.assertIn(("mac=" + d["MAC"]).encode(), img[:160])
+            self.assertTrue(img.startswith(b"HISTB-HWCONFIG-v1\n"))
 
     def test_git_object_ids(self) -> None:
         """A decimal run is only exempt inside a complete lock object ID."""
@@ -171,6 +215,24 @@ class Board(unittest.TestCase):
             )
         self.assertEqual(
             gate.scan("sources.lock", row, "100644", {digits}), "private device value"
+        )
+        policy_path = "boards/vendor-a/board-b/flash-policy.toml"
+        policy_row = b'board-b = "' + b"c" + digits + b"d" * 46 + b'"'
+        self.assertIsNone(gate.scan(policy_path, policy_row, "100644", set()))
+        wrong_key = b'other-board = "' + b"c" + digits + b"d" * 46 + b'"'
+        for path, content in [
+            ("README.md", policy_row),
+            (policy_path, policy_row + b"\n" + digits),
+            (policy_path, policy_row + b"\n" + policy_row),
+            (policy_path, wrong_key),
+            (policy_path, policy_row[0:-4] + b'"'),
+        ]:
+            self.assertEqual(
+                gate.scan(path, content, "100644", set()), "numeric serial"
+            )
+        self.assertEqual(
+            gate.scan(policy_path, policy_row, "100644", {digits}),
+            "private device value",
         )
 
     def test_private_and_binary_rejections(self) -> None:

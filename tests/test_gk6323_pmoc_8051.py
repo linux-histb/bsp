@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from board_plan import TOP, current
+from compile_board import standby
 
 PLAT = TOP / "src/trusted-firmware-a/plat/hisilicon/gk6323v100c"
 IR = 0xF8001000
@@ -22,24 +23,34 @@ LED = 0xF8004044
 DIR = 0xF8004400
 GATE = 0xF8000048
 WDT = 0xF8A2C000
-RESET = [(LED, 16), (WDT + 0xC00, 0x1ACCE551), (WDT, 256), (WDT + 8, 3)]
-KEYS = (
-    0x23DCFF00,
-    0xA857FF00,
-    0xA8579F00,
-    0x23DCDD22,
-    0xE7181420,
-    0x23DC4CB3,
-    0x23DC4DB2,
-    0x23DC1608,
-)
+WDT_RESET = [(WDT + 0xC00, 0x1ACCE551), (WDT, 256), (WDT + 8, 3)]
+
+
+def board_env() -> dict[str, str]:
+    """Return the TF-A standby build variables for the active board."""
+    return dict(item.split("=", 1) for item in standby(current()))
+
+
+def board_keys() -> tuple[int, ...]:
+    """Return the ordered NEC wake keys for the active board."""
+    keys = tuple(current().board["pmoc_wake_keys"])
+    return keys
+
+
+def board_reset() -> list[tuple[int, int]]:
+    """Return the expected MMIO writes triggered upon standby wake."""
+    if current().board["pmoc_led_mode"] == "gpio":
+        wake = 1 << current().board["pmoc_led_power"]
+        return [(LED, wake), *WDT_RESET]
+    return list(WDT_RESET)
 
 
 class Machine:
     """MCS-51 subset with separate SFR, stack, code and external RAM."""
 
-    def __init__(self, code: bytes, keys: tuple[int, ...] = KEYS) -> None:
+    def __init__(self, code: bytes, keys: tuple[int, ...] | None = None) -> None:
         """Seed the BL31 parameter block and unrelated GPIO and clock bits."""
+        keys = board_keys() if keys is None else keys
         self.code = code
         self.pc = 0
         self.direct = bytearray(256)
@@ -183,18 +194,20 @@ class Standby(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         """Use the deterministic assembler even before the first full build."""
-        cls.assemble = staticmethod(
-            runpy.run_path(str(PLAT / "assemble.py"))["assemble"]
-        )
+        mod = runpy.run_path(str(PLAT / "assemble.py"))
+        cls.assemble = staticmethod(mod["assemble"])
+        cls.board_config = staticmethod(mod["board_config"])
         cls.source = (PLAT / "standby.asm").read_text()
-        cls.code = cls.assemble(cls.source)
+        cls.cfg = cls.board_config(board_env())
+        cls.code = cls.assemble(cls.source, cls.cfg)
 
     def test_assembler(self) -> None:
         """Check known encodings and reject invalid assembly."""
-        self.assertEqual(self.code, self.assemble(self.source))
+        self.assertEqual(self.code, self.assemble(self.source, self.cfg))
         self.assertLessEqual(len(self.code), 0x7000)
         self.assertEqual(
-            self.assemble("x:\nmov dptr,#0x7000\nsjmp x"), bytes.fromhex("90700080fb")
+            self.assemble("x:\nmov dptr,#0x7000\nsjmp x"),
+            bytes.fromhex("90700080fb"),
         )
         for bad in (
             "bad",
@@ -209,31 +222,31 @@ class Standby(unittest.TestCase):
 
     def test_input(self) -> None:
         """Compare every Linux power key with the normalized wire frame."""
+        plan = current()
+        keys = board_keys()
         expected = set()
-        for key in KEYS:
+        for key in keys:
             first, second, cmd, inv = key.to_bytes(4, "little")
             self.assertEqual(cmd ^ inv, 255)
             addr = first if first ^ second == 255 else first * 256 + second
             expected.add(addr * 256 + cmd)
         profiles = set()
-        for path in (TOP / current().directory / "ir").glob("*.toml"):
+        for path in (TOP / plan.directory / "ir").glob("*.toml"):
             for proto in tomllib.loads(path.read_text())["protocols"]:
                 profiles.update(
                     int(k, 0) for k, v in proto["scancodes"].items() if v == "KEY_POWER"
                 )
         self.assertEqual(profiles, expected)
-        rule = (
-            TOP / current().directory / "overlay/etc/udev/rules.d/71-histb-power.rules"
-        )
+        rule = TOP / plan.directory / "overlay/etc/udev/rules.d/71-histb-power.rules"
         self.assertIn(
             'ATTRS{name}=="hix5hd2-ir", TAG+="power-switch"', rule.read_text()
         )
-        source = (
-            TOP
-            / "src/linux/drivers/media/rc/keymaps"
-            / (current().board["rc_map"] + ".c")
-        )
-        if (TOP / "src/linux").exists():
+        if plan.board["rc_map"] and (TOP / "src/linux").exists():
+            source = (
+                TOP
+                / "src/linux/drivers/media/rc/keymaps"
+                / (plan.board["rc_map"] + ".c")
+            )
             self.assertEqual(
                 {
                     int(k, 16)
@@ -243,11 +256,17 @@ class Standby(unittest.TestCase):
             )
 
     def test_setup(self) -> None:
-        """Ignore stale data, preserve shared gates and set only two LEDs."""
+        """Ignore stale data, preserve shared gates and obey LED mode."""
+        keys = board_keys()
         m = Machine(self.code)
-        m.reg.update({IR + 0x24: KEYS[0], IR + 0x2C: 1 << 16})
+        m.reg.update({IR + 0x24: keys[0], IR + 0x2C: 1 << 16})
         m.arm()
-        self.assertEqual((m.reg[DIR], m.reg[LED], m.reg[GATE]), (0x93, 1, 0x12340010))
+        expected_gpio = (
+            (0x93, 1, 0x12340010)
+            if current().board["pmoc_led_mode"] == "gpio"
+            else (0x82, 16, 0x12340010)
+        )
+        self.assertEqual((m.reg[DIR], m.reg[LED], m.reg[GATE]), expected_gpio)
         self.assertEqual(
             [m.reg[IR + i] for i in range(0, 28, 4)],
             [1, 0x1F17, 0x033C03CC, 0x019E01E6, 0x00B4010E, 0x00270054, 0x008700CB],
@@ -258,6 +277,8 @@ class Standby(unittest.TestCase):
 
     def test_handoff(self) -> None:
         """Run CRG and SRAM setup, then execute the exact resulting RAM."""
+        keys = board_keys()
+        reset = board_reset()
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             for header in (
@@ -277,6 +298,7 @@ class Standby(unittest.TestCase):
                     PLAT / "standby.asm",
                     work / "pmoc.inc",
                 ],
+                env={**os.environ, **board_env()},
                 check=True,
             )
             subprocess.run(
@@ -297,42 +319,51 @@ class Standby(unittest.TestCase):
             )
             ram = subprocess.check_output([work / "host"])
         self.assertEqual(ram[: len(self.code)], self.code)
-        self.assertEqual(ram[0x7008:0x7028], struct.pack("<8I", *KEYS))
+        self.assertEqual(
+            ram[0x7008 : 0x7008 + 4 * len(keys)],
+            struct.pack(f"<{len(keys)}I", *keys),
+        )
         m = Machine(ram[: len(self.code)])
         m.xdata[:] = ram
         m.arm()
-        m.frame(KEYS[0])
+        m.frame(keys[0])
         m.until(lambda: m.reg.get(WDT + 8) == 3)
-        self.assertEqual(m.writes[-4:], RESET)
+        self.assertEqual(m.writes[-len(reset) :], reset)
 
     def test_wake(self) -> None:
-        """Wake on all eight factory power keys."""
-        for key in KEYS:
+        """Wake on all configured factory power keys."""
+        reset = board_reset()
+        for key in board_keys():
             with self.subTest(key=hex(key)):
                 m = Machine(self.code)
                 m.arm()
                 m.frame(key)
                 m.until(lambda m=m: m.reg.get(WDT + 8) == 3)
-                self.assertEqual(m.writes[-5:], [(IR + 0x30, 15), *RESET])
+                self.assertEqual(
+                    m.writes[-(len(reset) + 1) :], [(IR + 0x30, 15), *reset]
+                )
 
     def test_ignore(self) -> None:
         """Reject mute, unknown keys, complements, repeats and mixed status."""
+        keys = board_keys()
         m = Machine(self.code)
         m.arm()
         frames = [(0x639CFF00, 1), (0xED12AA55, 1), (0xFFFFFFFF, 1)]
-        frames.extend((KEYS[0] ^ (1 << i), 1) for i in range(32))
-        frames.extend((KEYS[0], i) for i in range(2, 16))
+        frames.extend((keys[0] ^ (1 << i), 1) for i in range(32))
+        frames.extend((keys[0], i) for i in range(2, 16))
         for key, flags in frames:
             before = len(m.reads)
             m.frame(key, flags)
             self.assertIn(IR + 0x24, m.reads[before:])
             m.until(lambda: m.reads[-1] == IR + 0x2C)
             self.assertNotIn(WDT, m.reg)
-        m.frame(KEYS[-1])
+        m.frame(keys[-1])
         m.until(lambda: m.reg.get(WDT + 8) == 3)
 
     def test_faults(self) -> None:
         """Force timeouts, sticky IRQ, a bad count and a lost watchdog write."""
+        keys = board_keys()
+        reset = board_reset()
         m = Machine(self.code)
         m.stuck = True
         for _ in range(3100):
@@ -349,22 +380,23 @@ class Standby(unittest.TestCase):
         m.sticky = False
         m.until(lambda: not m.reg[IR + 44])
         m.until(lambda: m.reads[-1] == IR + 44)
-        m.xdata[0x7004] = 9
-        m.frame(KEYS[0])
+        m.xdata[0x7004] = len(keys) + 1
+        m.frame(keys[0])
         m.until(lambda: m.reads[-1] == IR + 44)
         self.assertNotIn(WDT, m.reg)
-        m.xdata[0x7004] = 8
+        m.xdata[0x7004] = len(keys)
         m.dropped = 1
-        m.frame(KEYS[0])
+        m.frame(keys[0])
         m.until(lambda: m.reg.get(WDT + 8) == 3)
-        self.assertEqual(m.writes[-4:], RESET)
-        m.until(lambda: m.writes.count(RESET[-1]) == 2, 70000)
+        self.assertEqual(m.writes[-len(reset) :], reset)
+        m.until(lambda: m.writes.count(reset[-1]) == 2, 70000)
 
     @unittest.skipUnless(
         (os.getenv("HISTB_BL31") or os.getenv("GK6323_BL31")), "requires built BL31"
     )
     def test_linked(self) -> None:
         """Verify the PSCI callback, SRAM contents and the entire BL31 window."""
+        keys = board_keys()
         root = Path(os.getenv("HISTB_BL31") or os.environ["GK6323_BL31"])
         blob = (root / "bl31.bin").read_bytes()
         listing = subprocess.check_output(
@@ -388,5 +420,5 @@ class Standby(unittest.TestCase):
             struct.pack("<Q", int(syms["gk6323_system_off"][0], 16)),
             data("gk6323_psci_ops"),
         )
-        self.assertEqual(data("power_keys"), struct.pack("<8I", *KEYS))
+        self.assertEqual(data("power_keys"), struct.pack(f"<{len(keys)}I", *keys))
         self.assertEqual(data("standby_code"), self.code + bytes(-len(self.code) % 4))

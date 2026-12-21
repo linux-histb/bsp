@@ -3,6 +3,7 @@
 | BOARD | Verified hardware | SoC |
 | --- | --- | --- |
 | `cm311-5-mv033v02` | [China Mobile CM311-5 ZG (MV033V02)](cmcc/cm311-5-mv033v02/README.md) | [GK6323V100C](goke/gk6323v100c/README.md) |
+| `e900v20d-mbg01` | [Skyworth E900V20D (5800-2AMBG01)](skyworth/e900v20d-mbg01/README.md) | [GK6323V100C](goke/gk6323v100c/README.md) |
 
 Select `BOARD=<board>` to resolve `boards/<vendor>/<board>/`. `board.toml` selects the kernel and U-Boot defconfigs, DTB, module assertions, GPIO line names, remote control map, and optional runtime services. `layout.toml` defines the eMMC partition map and USB rescue filename. Files under `fragments/` define Kconfig contracts for release and rescue builds.
 

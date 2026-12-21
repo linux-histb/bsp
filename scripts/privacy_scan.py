@@ -106,6 +106,17 @@ def scan(path: str, data: bytes, mode: str, deny: set[bytes]) -> str | None:
             b"",
             both,
         )
+    policy_match = re.fullmatch(
+        r"boards/[a-z0-9-]+/([a-z0-9-]+)/flash-policy\.toml", path
+    )
+    if policy_match:
+        board_key = re.escape(policy_match[1].encode())
+        both = re.sub(
+            rb"(?m)^" + board_key + rb' = "[0-9a-f]{64}"$',
+            b"",
+            both,
+            count=1,
+        )
     if re.search(rb"(?<!\d)\d{15,20}(?!\d)", both):
         return "numeric serial"
     return None

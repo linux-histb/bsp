@@ -502,9 +502,16 @@ static void validate_identity(int show)
 		"identity offset");
 	read_exact(fd, sector, sizeof(sector));
 	close(fd);
-	require(!(sector[160] & 1) && memcmp(sector + 160, "\0\0\0\0\0\0", 6),
-		"unicast MAC");
-	memcpy(serial, sector + 168, 32);
+#if IDENTITY_MAGIC
+	require(((uint32_t)sector[0] | (uint32_t)sector[1] << 8 |
+		 (uint32_t)sector[2] << 16 | (uint32_t)sector[3] << 24) ==
+			IDENTITY_MAGIC,
+		"identity magic");
+#endif
+	const unsigned char *mac = sector + IDENTITY_MAC_OFFSET;
+
+	require(!(mac[0] & 1) && memcmp(mac, "\0\0\0\0\0\0", 6), "unicast MAC");
+	memcpy(serial, sector + IDENTITY_SERIAL_OFFSET, 32);
 	require(strlen(serial) >= 4, "short serial");
 	for (size_t i = 0; serial[i]; i++) {
 		unsigned char symbol = serial[i];
@@ -513,8 +520,7 @@ static void validate_identity(int show)
 			"invalid serial character");
 	}
 	snprintf(address, sizeof(address), "%02X:%02X:%02X:%02X:%02X:%02X",
-		 sector[160], sector[161], sector[162], sector[163],
-		 sector[164], sector[165]);
+		 mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 	snprintf(header, sizeof(header),
 		 IDENTITY_HEADER "\nmac=%s\nserial=%s\n", address, serial);
 	require(!IDENTITY_TEXT || !memcmp(sector, header, strlen(header) + 1),

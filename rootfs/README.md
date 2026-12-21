@@ -35,7 +35,7 @@ sudo env BOARD="$BOARD" SOURCE_DATE_EPOCH=1700000000 \
 
 ## Networking and login
 
-`histb-hwconfig.service` compares the first DT compatible and partition start with `/etc/histb-layout` before networking. It reads the configured identity record and uses the binary MAC at byte 160 and serial at byte 168 within that record. The dual-record format permits a text fallback for daily use. Missing or invalid data logs a warning and leaves the existing address in place. Debian `ifupdown` configures `lo` and DHCP on `eth0` or `end0`.
+`histb-hwconfig.service` compares the first DT compatible and partition start with `/etc/histb-layout` before networking. It reads the configured identity record and uses the binary MAC and serial at the offsets declared by the board's identity format (`160`/`168` on `HISTB-HWCONFIG-v1`, or `132`/`4` on native `skyworth-macid-v1`). The dual-record format permits a text fallback for daily use. Missing or invalid data logs a warning and leaves the existing address in place. Debian `ifupdown` configures `lo` and DHCP on `eth0` or `end0`.
 
 `--authorized-keys` is optional; omit it to preserve the staged root's login policy. When the Ed25519 host key is absent on first boot, `histb-ssh-hostkeys.service` runs `ssh-keygen -A` before `sshd` starts.
 
@@ -53,6 +53,8 @@ For boards with Realtek RTL8761B UART Bluetooth, extract the two firmware files 
 ```sh
 sudo python3 prepare_bluetooth.py "$ROOT"
 ```
+
+For boards fitted with `RTL8761AT` silicon (such as `e900v20d-mbg01`, `lmp_subver=0x8761`, `hci_rev=0x000a`), stage `rtl8761at_fw.bin` and the board's three-wire H5 `rtl8761at_config.bin` from a verified factory `/vendor/etc/firmware/` backup into `$ROOT/lib/firmware/rtl_bt/`.
 
 To build the optional headless Object Push package without desktop dependencies, supply the authenticated Debian BlueZ `5.82` original source tarball together with arm64 GLib, D-Bus, and systemd development headers:
 

@@ -23,8 +23,15 @@ mdev -s
 ip link set lo up
 # DHCP never depends on finding a flash job.
 netif=eth0
+parts_ready() {
+    [ -b /dev/mmcblk0 ] && [ -b "$IDENTITY_DEVICE" ] || return 1
+    [ ! -s /etc/histb-parts ] && return 0
+    while read -r disk _; do
+        [ -b "/dev/$disk" ] && [ -e "/sys/class/block/$disk/ro" ] || return 1
+    done </etc/histb-parts
+}
 tries=0
-while [ ! -b "$IDENTITY_DEVICE" ] || {
+while ! parts_ready || {
     [ ! -d /sys/class/net/eth0 ] && [ ! -d /sys/class/net/end0 ]
 }; do
     tries=$((tries + 1))
@@ -45,6 +52,18 @@ if [ -f /etc/histb-diagnostic ]; then
         [ "$(cat "/sys/class/block/$disk/ro")" = 1 ] || refuse_disk
     done </etc/histb-parts
     echo "Verified read-only eMMC and all declared partitions."
+fi
+if [ ! -f /etc/histb-diagnostic ]; then
+    for part in /dev/mmcblk0p* /dev/mmcblk0boot*; do
+        case "$part" in
+            "$KERNEL_DEVICE" | "$ROOT_DEVICE") ;;
+            *)
+                if [ -b "$part" ]; then
+                    blockdev --setro "$part" || true
+                fi
+                ;;
+        esac
+    done
 fi
 if mac=$(guard --mac) && ip link set dev "$netif" address "$mac"; then
     touch /run/identity-ok
