@@ -4,7 +4,7 @@
 
 The examples below describe the verified five-partition board. Other profiles derive identity, kernel, root and read-only diagnostic ranges from the [normalized layout](../boards/README.md). Both the host and RAM guard require a matching write policy. Rebuild old jobs with the matching host tools because the manifest now includes the policy digest.
 
-RAM rescue boots entirely in memory from a FAT32 MBR USB drive and never modifies bootloader, environment, or identity partitions (`p1`–`p3` on five-partition profiles). Automated updates require the board's declared Linux layout on eMMC and only write the declared kernel and root partitions (`p4` and `p5` on the verified five-partition profile, bounded by `kernel_window_bytes` and `protected_ranges` on `emmc-sectors-v1`). First-time migration from a factory Android partition table is outside the scope of automated rescue.
+RAM rescue boots entirely in memory from a FAT32 MBR USB drive and never modifies bootloader, environment, or identity partitions (`p1`–`p3` on five-partition profiles). Automated updates require the board's declared Linux layout on eMMC and only write the declared kernel and root partitions (`p4` and `p5` on the verified five-partition profile, bounded by `kernel_window_bytes` and `protected_ranges` on `emmc-sectors-v1`). First-time migration from a factory Android partition table is outside the scope of automated rescue; follow the board's manual migration guide (such as [CM311-5 ZG first-time migration](../boards/cmcc/cm311-5-mv033v02/docs/migration.md)).
 
 ## Prepare the identity image
 

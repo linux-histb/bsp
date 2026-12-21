@@ -1,6 +1,6 @@
 # China Mobile CM311-5 ZG
 
-`BOARD=cm311-5-mv033v02` · MV033V02 · [GK6323V100C](../../goke/gk6323v100c/README.md) · [Board diagram](docs/board.svg)
+`BOARD=cm311-5-mv033v02` · MV033V02 · [GK6323V100C](../../goke/gk6323v100c/README.md) · [Board diagram](docs/board.svg) · [First-time migration](docs/migration.md)
 
 Verified hardware uses 2 GiB single-rank LPDDR4, 8 GB eMMC, 100 Mb/s Ethernet, and Realtek RTL8761BTV Bluetooth 5.1 on UART2. WLAN and SDIO1 are disabled. Verify both the PCB marking and fitted memory population before deploying boot images.
 
@@ -17,7 +17,7 @@ Verified hardware uses 2 GiB single-rank LPDDR4, 8 GB eMMC, 100 Mb/s Ethernet, a
 
 ## Partition layout and migration
 
-Automated RAM rescue updates require an existing five-partition Linux layout on eMMC and only write `p4` and `p5`. First-time migration from the factory 22-partition Android layout is a separate manual procedure. Ranges below are relative to the eMMC user area with upper bounds excluded.
+Automated RAM rescue updates require an existing five-partition Linux layout on eMMC and only write `p4` and `p5`. For first-time conversion from the factory 22-partition Android layout, follow the [first-time migration guide](docs/migration.md). Ranges below are relative to the eMMC user area with upper bounds excluded.
 
 | MiB range | Factory Android (22 partitions) | Linux (5 partitions) |
 | --- | --- | --- |

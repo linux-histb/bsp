@@ -67,6 +67,19 @@ For disconnected builds, set `OFFLINE=1`, point `HISTB_MIRROR` to local bare Git
 
 Outputs are written under `out/$BOARD/`: `dist/` holds daily and rescue images, `diagnostic/dist/` holds the read-only diagnostic image, `uboot/` holds `u-boot.bin`, and `uboot-local/` holds private donor-derived BootROM images.
 
+## Boot chain overview
+
+```text
+BootROM (SoC)
+  └─► U-Boot 2026.10 PIE (p1: open-source DDR register tables + local Auxcode)
+        ├─► USB FAT32 rescue (CM311RSC.IMG) ──► Read-only diagnostics / guarded p4+p5 flash
+        └─► eMMC daily bundle (p4)
+              └─► AArch32-to-AArch64 trampoline
+                    └─► TF-A BL31 (+ 8051 NEC IR standby/wake firmware)
+                          └─► Linux 6.18.y (DTB + modules)
+                                └─► Debian 13 rootfs (p5: HISTB_ROOTFS + p3 MAC restore)
+```
+
 ## What it provides
 
 - Independent board and SoC profiles, sector-exact partition maps, per-board build locks, and a shared read-only source cache. See [board profiles](boards/README.md) for the storage and boot contracts.
@@ -95,14 +108,20 @@ CI validates every discovered plan and builds verified profiles. Only physically
 - [Board profiles](boards/README.md) — board directory layout, declarative `board.toml` / `layout.toml` keys, and onboarding rules.
 - [Goke GK6323V100C SoC](boards/goke/gk6323v100c/README.md) — boot ABI, memory windows, driver coverage and hardware test limits.
 - [China Mobile CM311-5 ZG](boards/cmcc/cm311-5-mv033v02/README.md) — hardware baseline, five-partition map, bootloader donor build, and peripheral notes.
+- [First-time Android migration (CM311-5 ZG)](boards/cmcc/cm311-5-mv033v02/docs/migration.md) — UART setup, mandatory eMMC backup, RAM test-boot, and five-partition cutover.
 - [RAM rescue and updates](rescue/README.md) — `HISTB-HWCONFIG-v1` identity files, read-only diagnostics, and guarded USB updates.
 - [Debian root filesystem](rootfs/README.md) — `mmdebstrap` staging, root partition assembly, UART Bluetooth, and [headless Mesa Lima](rootfs/mesa/README.md).
 
-The GK6323 AArch32 trampoline adapts work from [HiSilicon-Development/build](https://github.com/HiSilicon-Development/build/tree/9d27eff02cb7bfa9f3f530ee76ae10c024a49608). Linux HiSTB is an independent open-source project and is not affiliated with, authorized by, or endorsed by HiSilicon, Goke, China Mobile, or any hardware manufacturer.
+## Acknowledgments
+
+- Foundational GK6323/Hi3798 Linux 6.18.y drivers and device trees, TF-A `gk6323v100c` BL31 platform support, and the AArch32 handoff trampoline build upon prior work by `hiper25` and the [HiSilicon-Development](https://github.com/HiSilicon-Development) community (including [HiSilicon-Development/build](https://github.com/HiSilicon-Development/build/tree/9d27eff02cb7bfa9f3f530ee76ae10c024a49608)).
+- Built on upstream [U-Boot](https://docs.u-boot.org/), [Trusted Firmware-A](https://www.trustedfirmware.org/), [Linux](https://www.kernel.org/), [Mesa](https://www.mesa3d.org/) (Lima), and [Debian](https://www.debian.org/).
+
+Linux HiSTB is an independent open-source project and is not affiliated with, authorized by, or endorsed by HiSilicon, Goke, China Mobile, or any hardware manufacturer.
 
 ## Contributing
 
-Read the [contributing guide](CONTRIBUTING.md), install the repository hooks, and run the default verification entry point before submitting changes:
+Ask usage or bring-up questions in [GitHub Discussions](https://github.com/linux-histb/bsp/discussions). Before submitting changes, read the [contributing guide](CONTRIBUTING.md), install the repository hooks, and run the default verification entry point:
 
 ```sh
 bash scripts/install_hooks.sh

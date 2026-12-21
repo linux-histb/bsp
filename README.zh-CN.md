@@ -66,6 +66,19 @@ make uboot
 
 构建产物位于 `out/$BOARD/`：日常与常规救援产物在 `dist/`，只读诊断镜像在 `diagnostic/dist/`，通用引导器载荷在 `uboot/`，带 `UBOOT_DONOR` 生成的私有引导镜像在 `uboot-local/`。
 
+## 启动链路总览
+
+```text
+BootROM (SoC)
+  └─► U-Boot 2026.10 PIE (p1：开源 DDR 寄存器表 + 本地 Auxcode)
+        ├─► USB FAT32 救援 (CM311RSC.IMG) ──► 只读硬件诊断 / 受控更新 p4+p5
+        └─► eMMC 日常内核包 (p4)
+              └─► AArch32 至 AArch64 交接跳板
+                    └─► TF-A BL31（含开源 8051 NEC 红外待机/唤醒固件）
+                          └─► Linux 6.18.y（设备树与内核模块）
+                                └─► Debian 13 根盘（p5：HISTB_ROOTFS + p3 MAC 恢复）
+```
+
 ## 核心能力
 
 - `boards/<vendor>/<board>/` 声明式配置将具体机型参数与平台构建、测试和根盘脚本完全解耦。
@@ -92,14 +105,20 @@ CI 检查所有板级配置，自动构建已验证的配置。此处只列出�
 - [Board profiles](boards/README.md)：板级目录结构、`board.toml` / `layout.toml` 字段与新设备接入规范。
 - [Goke GK6323V100C SoC](boards/goke/gk6323v100c/README.md)：AArch32 standalone 引导协议与物理内存窗口。
 - [China Mobile CM311-5 ZG](boards/cmcc/cm311-5-mv033v02/README.md)：实板硬件基线、五分区映射、引导器合成与外设验证说明。
+- [CM311-5 ZG 原厂安卓首次迁移指南](boards/cmcc/cm311-5-mv033v02/docs/migration.md)：串口接线、强制全盘备份、内存试启动与五分区切换步骤。
 - [RAM rescue and updates](rescue/README.md)：`HISTB-HWCONFIG-v1` 身份文件生成、只读诊断与 U 盘受控更新流程。
 - [Debian root filesystem](rootfs/README.md)：`mmdebstrap` 暂存、根分区装配、UART 蓝牙与 [无桌面 Mesa Lima](rootfs/mesa/README.md)。
 
-GK6323 AArch32 跳板改编自 [HiSilicon-Development/build](https://github.com/HiSilicon-Development/build/tree/9d27eff02cb7bfa9f3f530ee76ae10c024a49608)。Linux HiSTB 是独立开源项目，与海思、国科微、中国移动及任何终端硬件厂商不存在隶属、授权、背书或官方代表关系。
+## 致谢
+
+- GK6323/Hi3798 Linux 6.18.y 基础驱动与设备树、TF-A `gk6323v100c` BL31 平台以及 AArch32 启动跳板承接自 `hiper25` 与 [HiSilicon-Development](https://github.com/HiSilicon-Development) 社区的先导工作（含 [HiSilicon-Development/build](https://github.com/HiSilicon-Development/build/tree/9d27eff02cb7bfa9f3f530ee76ae10c024a49608)）。
+- 依托上游 [U-Boot](https://docs.u-boot.org/)、[Trusted Firmware-A](https://www.trustedfirmware.org/)、[Linux](https://www.kernel.org/)、[Mesa](https://www.mesa3d.org/)（Lima）与 [Debian](https://www.debian.org/) 开源社区。
+
+Linux HiSTB 是独立开源项目，与海思、国科微、中国移动及任何终端硬件厂商不存在隶属、授权、背书或官方代表关系。
 
 ## 参与贡献
 
-参与开发前请阅读英文[贡献指南](CONTRIBUTING.md)，安装仓库钩子并执行统一验证入口：
+日常使用与适配问答请前往 [GitHub Discussions](https://github.com/linux-histb/bsp/discussions)；参与开发前请阅读英文[贡献指南](CONTRIBUTING.md)，安装仓库钩子并执行统一验证入口：
 
 ```sh
 bash scripts/install_hooks.sh
