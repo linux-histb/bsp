@@ -54,7 +54,7 @@ For boards with Realtek RTL8761B UART Bluetooth, extract the two firmware files 
 sudo python3 prepare_bluetooth.py "$ROOT"
 ```
 
-For boards fitted with `RTL8761AT` silicon (such as `e900v20d-mbg01`, `lmp_subver=0x8761`, `hci_rev=0x000a`), stage `rtl8761at_fw.bin` and the board's three-wire H5 `rtl8761at_config.bin` from a verified factory `/vendor/etc/firmware/` backup into `$ROOT/lib/firmware/rtl_bt/`.
+For boards fitted with `RTL8761AT` silicon (such as `e900v20d-mbg01`, `lmp_subver=0x8761`, `hci_rev=0x000a`), stage `rtl8761at_fw.bin` and the board's H5 `rtl8761at_config.bin` (`2 Mbaud` with hardware flow control) from a verified factory `/vendor/etc/firmware/` backup into `$ROOT/lib/firmware/rtl_bt/`.
 
 To build the optional headless Object Push package without desktop dependencies, supply the authenticated Debian BlueZ `5.82` original source tarball together with arm64 GLib, D-Bus, and systemd development headers:
 

@@ -29,15 +29,26 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          boards=$(PYTHONPATH=scripts python3 -c 'import json, board_plan; print(json.dumps(board_plan.verified_boards()))')
-          echo "boards=$boards" >> "$GITHUB_OUTPUT"
-          compile=true
-          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if git diff --quiet "$BASE" HEAD -- . ':!*.md' ':!docs/**' ':!LICENSE'; then
-              compile=false
-            fi
-          fi
-          echo "compile=$compile" >> "$GITHUB_OUTPUT"
+          PYTHONPATH=scripts python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, subprocess, board_plan
+          base = os.environ.get("BASE", "")
+          paths = None
+          if base and subprocess.run(
+              ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+              stderr=subprocess.DEVNULL,
+          ).returncode == 0:
+              paths = [
+                  p
+                  for p in subprocess.check_output(
+                      ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD"],
+                      text=True,
+                  ).split("\0")
+                  if p
+              ]
+          compile_needed, boards = board_plan.impacted_boards(paths)
+          print(f"compile={'true' if compile_needed else 'false'}")
+          print(f"boards={json.dumps(boards)}")
+          PY
       - name: Install check tools
         run: |
           sudo apt-get update -qq

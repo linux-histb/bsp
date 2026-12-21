@@ -7,7 +7,7 @@
 ## 1. Prerequisites and read-only verification
 
 1. Connect a 3.3 V UART adapter (`115200 8N1`) to the staggered surface-mount `JU01` pads on the front-left PCB edge (`pad 1 = GND`, `pad 3 = RX`, `pad 4 = TX`; leave `pad 2 = 3V3` disconnected — see [`board.svg`](board.svg)).
-2. Confirm unlocked non-CA hardware (`ID word is unlocked`, `TEE status: Disabled`, and zeroed RSA key material in `p1` offset `0x0220..0x04af`) on mainboard `5800-2AMBG01` (`2 GiB` LPDDR4, `15,147,008`-sector eMMC).
+2. Confirm unlocked non-CA hardware (`ID word is unlocked`, `TEE status: Disabled`, and zeroed external RSA key and signature fields in `p1` offsets `0x0010..0x020f` and `0x0260..0x03ff`) on mainboard `5800-2AMBG01` (`2 GiB` LPDDR4, `15,147,008`-sector eMMC).
 3. Back up `mmcblk0`, `mmcblk0boot0`, and `mmcblk0boot1` over Ethernet before any write, verify SHA-256 digests offline, and record the unit's MAC and serial from `p17` (`macid`) into a private copy of [`device.example.conf`](../device.example.conf) outside Git.
 
 ## 2. Build open-source boot, release, and diagnostic artifacts

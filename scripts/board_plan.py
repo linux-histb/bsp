@@ -803,12 +803,47 @@ def output_root(board_id: str, *, diagnostic: bool = False) -> Path:
     return base / "diagnostic" if diagnostic else base
 
 
-def verified_boards() -> list[str]:
+def verified_boards(top: Path = TOP) -> list[str]:
     """Build verified boards in CI while validating all discovered plans."""
     plans = [
-        resolve(p.parent.name) for p in sorted((TOP / "boards").glob("*/*/board.toml"))
+        resolve(p.parent.name, top)
+        for p in sorted((top / "boards").glob("*/*/board.toml"))
     ]
     return [p.board["board"] for p in plans if p.board["maturity"] == "verified"]
+
+
+def _is_doc_path(rel: str) -> bool:
+    parts = rel.split("/")
+    return (
+        rel == "LICENSE"
+        or rel.endswith(".md")
+        or parts[0] == "docs"
+        or (len(parts) >= 4 and parts[0] == "boards" and parts[3] == "docs")
+    )
+
+
+def impacted_boards(paths: list[str] | None, top: Path = TOP) -> tuple[bool, list[str]]:
+    """Scope CI builds to touched board profiles unless shared inputs changed."""
+    verified = verified_boards(top)
+    if paths is None:
+        return True, verified
+    code = [
+        Path(p).as_posix() for p in paths if p and not _is_doc_path(Path(p).as_posix())
+    ]
+    if not code:
+        return False, verified
+    touched: set[str] = set()
+    for rel in code:
+        parts = rel.split("/")
+        if (
+            len(parts) < 4
+            or parts[0] != "boards"
+            or not (top / "boards" / parts[1] / parts[2] / "board.toml").is_file()
+        ):
+            return True, verified
+        touched.add(parts[2])
+    selected = [b for b in verified if b in touched]
+    return (True, selected) if selected else (False, verified)
 
 
 if __name__ == "__main__":

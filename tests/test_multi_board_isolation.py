@@ -21,7 +21,16 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rootfs"))
 from assemble_p5 import configure
-from board_plan import LOCK, MIB, TOP, Plan, current, resolve, verified_boards
+from board_plan import (
+    LOCK,
+    MIB,
+    TOP,
+    Plan,
+    current,
+    impacted_boards,
+    resolve,
+    verified_boards,
+)
 from bootargs_tool import bootargs, command, decode, encode, parts, simulate
 from compile_board import standby
 from flash_plan import check_daily, make
@@ -232,6 +241,31 @@ class Isolation(unittest.TestCase):
                 len(current().layout["partitions"]),
             )
         self.assertTrue(current().flash_enabled)
+        all_verified = verified_boards(self.root)
+        self.assertEqual(impacted_boards(None, self.root), (True, all_verified))
+        self.assertEqual(
+            impacted_boards(
+                ["README.md", "boards/skyworth/e900v20d-mbg01/docs/board.svg"],
+                self.root,
+            ),
+            (False, all_verified),
+        )
+        self.assertEqual(
+            impacted_boards(["boards/skyworth/e900v20d-mbg01/board.toml"], self.root),
+            (True, ["e900v20d-mbg01"]),
+        )
+        self.assertEqual(
+            impacted_boards(["boards/cmcc/cm311-5-mv033v02/layout.toml"], self.root),
+            (True, ["cm311-5-mv033v02"]),
+        )
+        self.assertEqual(
+            impacted_boards(["boards/goke/gk6323v100c/soc.toml"], self.root),
+            (True, all_verified),
+        )
+        self.assertEqual(
+            impacted_boards(["boards/fixture/sector-box/board.toml"], self.root),
+            (False, all_verified),
+        )
 
     def test_compile(self) -> None:
         """Build each production C consumer for the host and ARM64."""

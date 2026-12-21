@@ -86,7 +86,7 @@ BootROM (SoC)
 - Reproducible `sources.lock` pinning across U-Boot, TF-A, Linux, and Debian arm64 rescue packages with recorded `build-provenance.json` component digests.
 - AArch32-to-AArch64 BL31 handoff trampoline and open-source 8051 NEC infrared standby firmware.
 - Read-only RAM diagnostics (`histb-diag`) and guarded USB recovery (updating `p4`/`p5` on the five-partition profile, or declared kernel/root slots on sector layouts) with two-key IR confirmation or explicit one-shot triggers.
-- Clean `mmdebstrap` Debian 13 (`trixie`) arm64 root filesystem assembly (`HISTB_ROOTFS`) with `HISTB-HWCONFIG-v1` MAC restoration.
+- Clean `mmdebstrap` Debian 13 (`trixie`) arm64 root filesystem assembly with per-board root volume labels and `HISTB-HWCONFIG-v1` or native `skyworth-macid-v1` MAC restoration.
 
 ## Supported hardware
 
@@ -110,6 +110,8 @@ CI validates every discovered plan and builds verified profiles. Only physically
 - [Goke GK6323V100C SoC](boards/goke/gk6323v100c/README.md) — boot ABI, memory windows, driver coverage and hardware test limits.
 - [China Mobile CM311-5 ZG](boards/cmcc/cm311-5-mv033v02/README.md) — hardware baseline, five-partition map, bootloader donor build, and peripheral notes.
 - [First-time Android migration (CM311-5 ZG)](boards/cmcc/cm311-5-mv033v02/docs/migration.md) — UART setup, mandatory eMMC backup, RAM test-boot, and five-partition cutover.
+- [Skyworth E900V20D (5800-2AMBG01)](boards/skyworth/e900v20d-mbg01/README.md) — hardware baseline, preserved 25-partition sector map, bootloader donor build, and peripheral notes.
+- [First-time Android migration (Skyworth E900V20D MBG01)](boards/skyworth/e900v20d-mbg01/docs/migration.md) — `JU01` SMD UART pads, mandatory eMMC backup, RAM diagnostics, and sector-preserving cutover.
 - [RAM rescue and updates](rescue/README.md) — `HISTB-HWCONFIG-v1` identity files, read-only diagnostics, and guarded USB updates.
 - [Debian root filesystem](rootfs/README.md) — `mmdebstrap` staging, root partition assembly, UART Bluetooth, and [headless Mesa Lima](rootfs/mesa/README.md).
 

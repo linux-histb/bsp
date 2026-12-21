@@ -107,6 +107,8 @@ CI 检查所有板级配置，自动构建已验证的配置。此处只列出�
 - [Goke GK6323V100C SoC](boards/goke/gk6323v100c/README.md)：AArch32 standalone 引导协议与物理内存窗口。
 - [China Mobile CM311-5 ZG](boards/cmcc/cm311-5-mv033v02/README.md)：实板硬件基线、五分区映射、引导器合成与外设验证说明。
 - [CM311-5 ZG 原厂安卓首次迁移指南](boards/cmcc/cm311-5-mv033v02/docs/migration.md)：串口接线、强制全盘备份、内存试启动与五分区切换步骤。
+- [Skyworth E900V20D (5800-2AMBG01)](boards/skyworth/e900v20d-mbg01/README.md)：实板硬件基线、25 分区原位保留映射、引导器合成与外设验证说明。
+- [Skyworth E900V20D MBG01 原厂安卓首次迁移指南](boards/skyworth/e900v20d-mbg01/docs/migration.md)：`JU01` 贴片串口接线、强制全盘备份、只读内存诊断与原位切换步骤。
 - [RAM rescue and updates](rescue/README.md)：`HISTB-HWCONFIG-v1` 身份文件生成、只读诊断与 U 盘受控更新流程。
 - [Debian root filesystem](rootfs/README.md)：`mmdebstrap` 暂存、根分区装配、UART 蓝牙与 [无桌面 Mesa Lima](rootfs/mesa/README.md)。
 
