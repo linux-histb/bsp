@@ -59,3 +59,20 @@ The binding describes these as one five-resource device at `timer@f8a29000` with
 ## Verification and limits
 
 Driver tests (`logs/driver-tests.log`) use AArch64 QEMU user mode, masked synthetic register values and stubbed MDIO, NVMEM and timer accesses. Schema checks (`logs/driver-schemas.log`) cover all changed YAML files. The audit (`logs/audit.log`) validates both compiled DTBs, the disabled timer resources, PHY links, syscon extents, module build, strict checks and mailbox replay. Generic QEMU virt tests verify that the kernel boots and returns from the staged freezer and device tests. No real board was accessed, so analog link behavior, live ID values, independent clock rates and physical interrupt delivery need separate validation.
+
+## Exhaustive Silicon Parity Audit Additions (OTP, Thermal/DDR Refresh, HPM Regulator, SP805)
+
+### Non-Secure OTP Read Alignment & `OTP[0x4fc]` Dual Trim Map
+- **Word-aligned OTP reads** (`hi3798mv310-otp.c`): the OTP controller (`0xf8ab0000`) returns 32-bit aligned words; non-word-aligned byte reads must mask the address with `offset & ~3U` and extract `(word >> ((offset & 3U) * 8)) & 0xff`. Mapped OTP range extends to `0x500` to cover `0x4fc`.
+- **Dual meaning of `OTP[0x4fc]`** (verified in retail `stock` and live silicon):
+  - Bits `[19:16]`: per-chip HDMI PHY IO trim -> written to `SYSCTRL 0xf800005c[11:8]`.
+  - Low bytes + wafer date in `SHADOW[0x178]`: FEPHY factory trim fallback (`fephy-otp` NVMEM cell in `hisi_femac`), avoiding the 750 ms FEPHY ATE auto-trim timeout.
+
+### Thermal Sensor, `SC_GENM13`, LPDDR4 High-Temp Refresh & HPM Regulator
+- **Continuous tsensor mode**: `0xf8a23028 = 0x72` enables continuous sampling across the 4 sensor data registers (`0xf8a23030..0x38`).
+- **Live thermal band register (`SC_GENM13`, `0xf80000b4`)**: updated on temperature reads (preserving reserved `0x66031013`): `0x33333333` (`<= 30 °C` cold band), `0x00000000` (normal `> 39 °C`), `0x22222222` (`>= 95 °C` high), `0x11111111` (`>= 120 °C` critical), with callback notification to the shared PWM regulator for low-temperature voltage compensation.
+- **LPDDR4 high-temperature refresh rate doubling** (`802` `android` kernel `0x4b7d78`/`0x4b7f2c`; absent in retail `stock` 4.9 binary): when `DMC0_DDR_TYPE (0xf8a38050)[3:0] == 8` (LPDDR4) and `CRG DDRPLL >= 500 MHz`, `hisi_thermal` halves `tREFI` (`DMC0 0xf8a38108[10:0]` and `DMC1 0xf8a39108[10:0]`: `129 -> 65` above `95 °C`, restored `65 -> 129` at or below `90 °C`).
+- **Shared CPU/GPU HPM voltage calibration** (`hi3798mv310-regulator.c`):
+  - Uses LPDDR4-aware CPU HPM curve (`SC_GENM6 0xf8000098`), mirrors OTP `0x44d` / HPM word into `SC_GENY7 (0xf8000f1c)`, enforces `GK6323_MIN_UV = 720000` (720 mV), and applies the 2-band GPU HPM curve via a `BUS_NOTIFY_BOUND_DRIVER` notifier on `lima` (`dev_pm_opp_adjust_voltage()`, avoiding AB-BA lock inversion with `clk_prepare_lock`).
+- **CPU clock (`clk-histb-cpu.c`)**: uses AXI divider `1` above `1.2 GHz`, 20 ms retry-in-loop on PLL switch, and explicit S3 resume restoration via `hisi_histb_cpu_clk_resume()`.
+- **SP805 Watchdog (`0xf8a2c000`)**: uses `goke,gk6323v100c-sp805` with `GK6323_CLK_WDT0` (`CRG[0x178]`), reset line, and `restart_load = 0x100`.

@@ -309,3 +309,11 @@ The stock clock entry for IR uses logical ID `0x384`. The actual code at `0x3ffb
 
 - **Cortex-A55 PMU**: Four per-CPU level-high GIC SPIs: `<GIC_SPI 8 IRQ_TYPE_LEVEL_HIGH>`, `<GIC_SPI 9 IRQ_TYPE_LEVEL_HIGH>`, `<GIC_SPI 10 IRQ_TYPE_LEVEL_HIGH>`, `<GIC_SPI 11 IRQ_TYPE_LEVEL_HIGH>`, with `interrupt-affinity = <&cpu0>, <&cpu1>, <&cpu2>, <&cpu3>`.
 - **Thermal IPA parameters**: Stock `soc-thermal` defines a 95 °C passive threshold, a 105 °C IPA passive target with `sustainable-power = <2500>` (mW), and a 120 °C critical shutdown trip.
+
+## Exhaustive Silicon Parity Audit Additions (DWC2, IR, AIAO, FMC, IPA)
+
+- **DWC2 USB gadget L2 power-loss recovery** (`drivers/usb/dwc2/{core.h,gadget.c,platform.c}`): after full controller power loss across S3 without hibernation/PPD (`!hibernated && !in_ppd` and `lx_state == DWC2_L2`), `dwc2_hsotg_power_loss_recover()` cleanly disconnects and disables non-EP0 endpoints and resets `lx_state` to `DWC2_L0` so `dwc2_hsotg_resume()` re-initializes gadget state.
+- **IR controller (`ir-hix5hd2.c`)**: clears stale hardware-decode interrupt bits `IR_INTS[19:16]` cleanly without permanently masking `IR_INTM = ~0U`, and asserts a full IR reset pulse on S3 resume.
+- **AIAO HDMI audio (`hi3798cv200-aiao.c`)**: per-SoC `hdmi_multichannel` flag enables multichannel HDMI PCM/IEC 61937 on `GK6323V100C` (and `Hi3798CV200`) while keeping `Hi3798MV310` stereo-only.
+- **FMC100 SPI controller (`spi-gk6323-fmc.c`)**: implements system S3 PM and programs `FMC_LP_CTRL (0x48) = 0x0f`.
+- **Thermal IPA (`power_allocator`)**: requires `CONFIG_ENERGY_MODEL=y` alongside `CONFIG_THERMAL_GOV_POWER_ALLOCATOR=y` and `CONFIG_THERMAL_DEFAULT_GOV_POWER_ALLOCATOR=y`, with `dynamic-power-coefficient` on `cpu0..3`, `hysteresis = <5000>` on all 3 trip points, and `contribution = <1024>` on the CPU cooling map.

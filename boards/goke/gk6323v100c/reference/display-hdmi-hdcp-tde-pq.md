@@ -283,3 +283,32 @@ pq_table_init_pqtable at 0x43c484 locates 2,560 physical records at 0x1eae0 and 
      - Sink 5-byte RxID: `0xf8cfac80 + 4*b` (`b=0..4`, 1 byte per 32-bit word)
      - Repeater downstream RxID list: `0xf8cfaa04 + 20*i + 4*b`
 - **HDMI modeset hygiene**: GCP AVMUTE before TMDS disable/reconfig (`>=120 ms` pre-stop / `>=500 ms` post-start settle where required by sinks) and HPD low-pulse debounce filtering.
+
+## Exhaustive Silicon Parity Audit Additions (HDMI, VDP/HDR/CVBS, TDE)
+
+All items below were verified against retail `stock` (authoritative hardware truth) and cross-checked against `802` (`android`, with `802`-only capabilities explicitly tagged).
+
+### HDMI 2.0 PHY, OTP IO Trim, DDC Recovery, SCDC & HDCP 2.2 MCU
+- **PHY load termination above 340 MHz** (`g_phy_hw_spec_tab_gk6323v100c`, `hal_hdmi_phy_oe_set` -> `hdmi_reg_gc_pd_rterm_set`): `0xf8d30064[18:11]` (`gc_pd_rterm`) is `0x01` for `rate <= 340 MHz` (`rterm_mode = 2,3,3,3`) and **`0x55`** for `rate > 340 MHz` (`rterm_mode = 2,2,2,2`, enabling D0/D1/D2 load termination for 12-bit 1440p60 and 4K60).
+- **Per-chip factory OTP HDMI PHY IO trim** (`drv_hdmi_prod_io_trim_set`): read aligned 32-bit OTP word at `0x4fc` and write `(raw >> 8) & 0xf00` (OTP bits `[19:16]`) into `SYSCTRL 0xf800005c[11:8]` on HDMI power-on and S3 resume.
+- **DDC SDA-stuck-low bus recovery** (`hal_hdmi_ddc_err_clear` -> `ddc_sda_wait`): if `DDC_MANUAL (0xf8ce405c)[1:0] != 3`, set `DDC_CTRL (0xf8ce4040)[1] = 1` (`ddc_man_en`), clock up to 30 SCL pulses on `0xf8ce405c[3:2]`, emit an I2C STOP sequence, and clear `ddc_man_en`.
+- **HDMI 2.0 SCDC sequence** (`hal_hdmi_scdc_attr_set`): write `SCDC[0x02] = 1`, clear `SCDC[0x30] = 0` and `SCDC[0xc0] = 0`, wait `20 ms`; with PHY OE off write `SCDC[0x20] = 0x03`, wait `>= 20 ms`, enable PHY OE, and poll `SCDC[0x21]` bit 0 (`Scrambler_Status`) with a stock-aligned `200–1000 ms` lock window.
+- **Modeset reset hygiene** (`hal_hdmi_ctrl_data_reset`, `drv_hdmi_prod_crg_init`): modeset data resets on `0xf8ce0010` toggle only bits `[8:6]` and `[3]` (preserving HDCP reset bits `[10:9]`); init clears `0xf8ce0850 = 0` and sets `0xf8ce0840[0] = 1`.
+- **HDCP 2.2 MCU bus reset & W1C interrupt semantics** (`hal_hdmi_hdcp22_init`, `hdcp22_intr_info_clear`, `hdcp22_auth_stop`):
+  - `0xf8ce0010` bit 9 (`tx_hdcp2x_srst_req`) gates the PRAM/DRAM/MCU register bus (reading `0xeeeeeeee` while asserted). Firmware download must deassert bit 9 while holding bit 10 (`tx_mcu_srst_req`) asserted, then release bit 10 to boot the 8051 core.
+  - `0xf8cfc0a4..0xf8cfc0b0` (`mcu_intr0..31`) are **write-1-to-clear (W1C)**: clear all pending interrupts by writing `0xff` to each register, or clear individual bits by writing `BIT(n)`.
+
+### VDP, HDR10/HLG, CVBS & TDE
+- **CVBS rotated VDAC map** (`hal_disp_set_dac_enable`): `dac = 0` maps to `0xf8cc0134` (`GK6323_VDAC0`) and `dac = 3` maps to `0xf8cc0130`, with clock gate `CRG[0xd8] BIT(6)` and `vdp_vdac_reset` on `dac = 0`.
+- **DHD0 interrupts, SMMU bypass & secondary VDP divider reset**: `g_disp_int_table` places DHD0 underflow at `BIT(29)` (not `BIT(25)`); VDP SMMU global bypass is `0xf8cce000[0] = 1`; secondary VDP divider reset is `CRG[0x34c] BIT(29)` (asserted during DPMS-off after HDMI `post_disable` and deasserted before pixel clock setup).
+- **V0/V1 overlay & graphics parity**: V0/V1 support up to `4K60` with ZME scaling, cropping, arbitrary positioning, `NV12`/`NV21`/`NV16`/`NV61` (plus `NV15`/`P010` on V0), SMMU bypass `0xf`, G0/G1 `head_stride = 1`, Q12 10-bit Y2R gain `4784`, and removal of dead writes to RAZ `GP0_CTRL[24:17]` (`vdp_gp_set_ip_order` has zero callers in both `stock` and `802`).
+- **VHDR / GHDR exact LUT knots & HDR+OSD coexistence**:
+  - VHDR degamma (`g_de_gmm_step/pos/num`): `step=[0,1,2,3,4,5,4,0]`, `pos=[0,0,16,96,640,928,1023,1023]`, `num=[0,0,4,14,48,57,63,63]`.
+  - VHDR gamma (`g_gmm_step/pos/num`): `step=[5,7,9,10,11,13,15,17]`, `pos=[128,1024,2048,6144,16384,131072,655360,2097151]`, `num=[4,11,13,17,22,36,52,63]`.
+  - GHDR degamma (`g_gfx_hdr_de_gmm_*`): `step=[4,4,4,5]`, `pos=[672,832,992,1023]`, `num=[42,10,10,1]`; GHDR gamma (`g_gfx_hdr_gmm_*`): `step=[0,2,4,5,6,8,10,12]`, `pos=[4,32,64,192,512,4096,20480,65535]`, `num=[4,11,13,17,22,36,52,63]`.
+  - Under `HDR_OUTPUT_METADATA`, V0 (`P010`/BT.2020 PQ or HLG) and G0/G1 (SDR ARGB8888 OSD) coexist simultaneously by enabling GHDR fixed sRGB EOTF (`0xf8ccd000 BIT(1)` + `BIT(0)` + `BIT(2)`) and SDR-to-HDR10/HLG mapping independently of V0.
+- **TDE (`0xf8c10000`) parity**:
+  - Interrupt status/enable uses 3 bits: `BIT(0)` done, `BIT(1)` timeout, `BIT(2)` error (`tde_hal_set_clock` also writes `0xffffffff` to `0xf8c10000` while reset is asserted and polls `== 0` up to `10 ms` before gating clocks off).
+  - Color conversion (`tde_hal_node_set_color_convert`): ICSC lives at node offset `0x230..0x250`, OCSC at `0x2b4..0x2d4`, and **`TDE_CSC_MUX` at offset `0x2b0` `BIT(0)` selects the ICSC input (`1` = SRC2, `0` = SRC1)**. Leaving `0x2b0 = 0` on a SRC2 blit silently bypasses RGB-to-YUV conversion.
+  - Because ICSC outputs `(R=Y, G=U, B=V, A=A)`, `dst_fmt = 0` with `argb_order = 0` writes little-endian `[V, U, Y, A]` matching `V4L2_PIX_FMT_VUYA32` (whereas stock `tde_hal_node_set_tqt` uses `argb_order = 23` for vendor `[Y, U, A, V]` `HI_TDE2_COLOR_FMT_AYCbCr8888`).
+  - `802`-only note: `g_gfx2d_capability_info` (absent in retail `stock`) confirms the same `0xf8c10000` block supports up to 7-layer HWC composition (`6G + 1V`, `LIST_CTRL = 0x0300647f`).

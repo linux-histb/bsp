@@ -238,3 +238,18 @@ The board tree has no confirmed tuner wiring. The disabled SoC node needs a boar
 | PRJV | `14` (`0x5420`) | `10` (`0x59a0`) | 3 | `((w+33)&~63)` * `((h>>1)+5)/8` |
 
 - **Hardware bounds**: MCNR requires `128 <= width <= 720` and `height <= 576` (SD only). MEDS 2x horizontal ME downscale activates when `!split && width > 960`.
+
+## Exhaustive Silicon Parity Audit Additions (VDEC, VPSS, DMX, TRNG)
+
+### VDEC (`gk-vdec`, `0xf8c30000`) S3 Suspend/Resume
+- `gk-vdec` implements full system PM (`v4l2_m2m_suspend` / `v4l2_m2m_resume`, IRQ mask/disable across S3) and unconditionally re-initializes `CRG[0x78]`, VDH glue `0xf8c3a004[13:0] = 0x2aaa`, and VDEC SMMU registers on resume (guarding bitmask checks with `(val & 0x3fffU) != 0x2aaaU`).
+
+### VPSS (`histb-vpss`, `0xf8cb0000`) Split-MCDI, Rotation & SMMU Faults
+- **SMMU fault registers**: `0xf360` (read fault address), `0xf340` (write fault address), `0xf320` (fault status/ID), masked interrupt status `0xf028`, unmask `0xf020[3:0]`.
+- **Reset verification & bus config**: after asserting and releasing `vpss` reset on resume, poll `VPSS_VERSION (0x0340)` for `0x4000` and configure MAC burst register `0x5000`.
+- **4-node horizontal split MCDI (`> 960 px`, up to `1920x1080i`)**: stock splits widths above the `960 px` MCDI line-buffer limit into 4 chained hardware nodes (`640 / 512 / 512 / 640` with 64 px overlap, linked via `PNEXT +0x2fc`, `VHD0_CROP_EN`, and sequential 8-ring reference slicing).
+- **2-node 90° / 270° rotation**: executes rotation across a 2-node chain matching stock VPSS HAL limits.
+
+### Demux (`histb-dmx`) & Hardware TRNG (`histb-rng`)
+- **Demux low-power & TS clock**: sets DVB TS clock enable `0x0a30[14]` and RAM auto clock-gating bits `0x0a38[0]` and `0xc158[15]`.
+- **TRNG S3 resume & output validation**: restores TRNG hardware state on S3 resume, verifies `DRBG_ENABLE`, and retries up to 64 times if a sample word reads `0` or `0xffffffff`.

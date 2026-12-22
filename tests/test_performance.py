@@ -42,6 +42,11 @@ CONFIG_NVMEM_HI3798MV310_OTP=y
 # CONFIG_RC_MAP is not set
 # CONFIG_ZRAM_WRITEBACK is not set
 """
+CM311_IPA_PROFILE = """\
+CONFIG_ENERGY_MODEL=y
+CONFIG_THERMAL_GOV_POWER_ALLOCATOR=y
+CONFIG_THERMAL_DEFAULT_GOV_POWER_ALLOCATOR=y
+"""
 
 
 class Performance(unittest.TestCase):
@@ -50,10 +55,13 @@ class Performance(unittest.TestCase):
     def test_wired_profile(self) -> None:
         """Check each required setting individually."""
         plan = current()
-        check_performance(plan, PROFILE)
-        for line in PROFILE.splitlines():
+        profile = PROFILE + (
+            CM311_IPA_PROFILE if plan.board["board"] == "cm311-5-mv033v02" else ""
+        )
+        check_performance(plan, profile)
+        for line in profile.splitlines():
             with self.subTest(line=line), self.assertRaisesRegex(ValueError, "profile"):
-                check_performance(plan, PROFILE.replace(line + "\n", ""))
+                check_performance(plan, profile.replace(line + "\n", ""))
 
     def test_overlay(self) -> None:
         """Check executable mode, shell syntax and service wiring."""

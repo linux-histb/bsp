@@ -12,15 +12,15 @@
     },
     "linux": {
       "branch": "histb-6.18.y",
-      "commit": "3ae6215bcc4d45f1fe57481944fdd55aa10a2fd3",
-      "tree": "601ffb49e1c7e74e6bdda69818a21f818847a5dc",
+      "commit": "05c0b6f5445b8454a31043ddb8f4e9cfae72d7e0",
+      "tree": "ab144627806f953dad2018185d3fb3f71e70c850",
       "url": "https://github.com/linux-histb/linux.git"
     },
     "trusted-firmware-a": {
       "branch": "histb",
-      "commit": "b422572d26be5c89fbfd5b3f6c0272968dc25ae3",
-      "tree": "6ee95cda9b736b7938a93fab373ce335624a5bfa",
-      "build_string": "b422572",
+      "commit": "e6956a5ee972d20bfab880ac4d17391aaa40bdb4",
+      "tree": "c34b0783b06bbc4b33a2bc0a6a18a5c4e8fb07dd",
+      "build_string": "e6956a5",
       "url": "https://github.com/linux-histb/trusted-firmware-a.git"
     }
   },

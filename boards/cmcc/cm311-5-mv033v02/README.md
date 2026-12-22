@@ -55,3 +55,9 @@ python3 cec_verify_tool.py --timeout 15000 receive
 ```
 
 `configure` claims a playback logical address and enables remote-key passthrough to the Linux input subsystem. Physical TV bus acknowledgements and remote key events must be validated against an actual television.
+
+## Hardware parity & live verification summary
+
+- **Display, HDMI 2.0, HDR10 & TDE**: verified on live `CM311-5` hardware with an HDMI 2.0 / HDR10 sink at `2560x1440@60Hz` 12-bit RGB (`362.25 MHz` TMDS with `gc_pd_rterm = 0x55`, OTP `0x4fc` HDMI PHY IO trim in `SYSCTRL 0xf800005c[11:8]`, SCDC scrambler/4-lane lock), V0 `NV12` crop/scale/position + `P010` HDR10 PQ + G0 SDR OSD coexistence (`GHDR` + HDMI DRM InfoFrame), DPMS off/on (`CRG[0x34c] BIT(29)`), HDMI PCM audio, CEC physical address discovery, and TDE `AR24 -> VUYA32` hardware CSC (`TDE_CSC_MUX 0x2b0`). HDCP 2.2 MCU firmware (`v0.26.4.18`) boots, passes W1C interrupt handling, and parses sink certificates/RxIDs.
+- **Media, Thermal IPA & Power**: verified live for VPSS `1920x1080i` 4-node horizontal split MCDI and 2-node `90°` rotation, VDEC `0xf8c3a004 = 0x2aaa`, Energy Model + IPA `power_allocator` governor, LPDDR4 high-temp refresh guard arming, CPU/GPU HPM OPP voltage calibration, FEPHY OTP trim (zero ATE timeout), `sp805-wdt`, `/dev/hwrng`, and True S3 Suspend-to-RAM (timer and physical IR remote wake).
+- **Hardware-bounded items not physically testable without specialized fixtures**: composite CVBS analog cable output (VDAC rotated register mapping `0xf8cc0134` verified against `stock` disassembly), physical `>95 °C` oven heating for LPDDR4 refresh doubling (arming and register paths verified), and certified retail TV HDCP 2.2 end-to-end encryption completion.
