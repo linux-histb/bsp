@@ -69,8 +69,8 @@ Driver tests (`logs/driver-tests.log`) use AArch64 QEMU user mode, masked synthe
   - Low bytes + wafer date in `SHADOW[0x178]`: FEPHY factory trim fallback (`fephy-otp` NVMEM cell in `hisi_femac`), avoiding the 750 ms FEPHY ATE auto-trim timeout.
 
 ### Thermal Sensor, `SC_GENM13`, LPDDR4 High-Temp Refresh & HPM Regulator
-- **Continuous tsensor mode**: `0xf8a23028 = 0x72` enables continuous sampling across the 4 sensor data registers (`0xf8a23030..0x38`).
-- **Live thermal band register (`SC_GENM13`, `0xf80000b4`)**: updated on temperature reads (preserving reserved `0x66031013`): `0x33333333` (`<= 30 °C` cold band), `0x00000000` (normal `> 39 °C`), `0x22222222` (`>= 95 °C` high), `0x11111111` (`>= 120 °C` critical), with callback notification to the shared PWM regulator for low-temperature voltage compensation.
+- **Continuous tsensor mode**: `0xf8a23028 = 0x72` enables continuous sampling across the 4 sensor data registers (`0xf8a23030..0x3c`).
+- **Live thermal band register (`SC_GENM13`, `0xf80000b4`)**: updated on temperature reads (preserving reserved `0x66031013`): `0x33333333` (`<= 30 °C` cold band), `0x00000000` (normal `> 39 °C`), `0x22222222` (`>= 115 °C` high), `0x11111111` (`>= 125 °C` critical), with callback notification to the shared PWM regulator for low-temperature voltage compensation.
 - **LPDDR4 high-temperature refresh rate doubling** (`802` `android` kernel `0x4b7d78`/`0x4b7f2c`; absent in retail `stock` 4.9 binary): when `DMC0_DDR_TYPE (0xf8a38050)[3:0] == 8` (LPDDR4) and `CRG DDRPLL >= 500 MHz`, `hisi_thermal` halves `tREFI` (`DMC0 0xf8a38108[10:0]` and `DMC1 0xf8a39108[10:0]`: `129 -> 65` above `95 °C`, restored `65 -> 129` at or below `90 °C`).
 - **Shared CPU/GPU HPM voltage calibration** (`hi3798mv310-regulator.c`):
   - Uses LPDDR4-aware CPU HPM curve (`SC_GENM6 0xf8000098`), mirrors OTP `0x44d` / HPM word into `SC_GENY7 (0xf8000f1c)`, enforces `GK6323_MIN_UV = 720000` (720 mV), and applies the 2-band GPU HPM curve via a `BUS_NOTIFY_BOUND_DRIVER` notifier on `lima` (`dev_pm_opp_adjust_voltage()`, avoiding AB-BA lock inversion with `clk_prepare_lock`).
