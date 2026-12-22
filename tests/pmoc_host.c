@@ -65,8 +65,40 @@ int main(void) {
   assert(load_standby());
   assert(ram[0x7004 / 4] == ARRAY_SIZE(power_keys) &&
          !ram[(0x7008 + 4 * ARRAY_SIZE(power_keys)) / 4]);
+
+  /* Verify 32-bit wake_sec (>255s) preservation, wake_flags, and mailbox clear. */
+  ram[0x7040 / 4] = 0x00010203U;
+  ram[0x704c / 4] = MCU_WAKE_FLAG_CEC;
+  ram[0x7fec / 4] = 0x8051e001U;
+  ram[0x7ff0 / 4] = 0x23dcff00U;
+  ram[0x7ff4 / 4] = 0x11223344U;
+  ram[0x7ff8 / 4] = 1U;
+  ram[0x7ffc / 4] = 42U;
+  assert(gk6323_pmoc_prepare_s3());
+  assert(ram[0x7000 / 4] == (MCU_FLAG_S3 | MCU_FLAG_TIMER_ACTIVE));
+  assert(ram[0x7040 / 4] == 0x00010203U);
+  assert(ram[0x704c / 4] == MCU_WAKE_FLAG_CEC);
+  assert(!ram[0x7fec / 4] && !ram[0x7ff0 / 4] && !ram[0x7ff4 / 4] &&
+         !ram[0x7ff8 / 4] && !ram[0x7ffc / 4]);
+
+  /* Verify resume clears wake_sec but preserves wakeup mailboxes and valid flags. */
+  ram[0xf000 / 4] = 1;
+  ram[0x7ff0 / 4] = 0xa857ff00U;
+  ram[0x7ff8 / 4] = 1U;
+  ram[0x7ffc / 4] = 300U;
+  gk6323_pmoc_resume();
+  assert(!ram[0xf000 / 4] && !gen0 && !ram[0x7040 / 4]);
+  assert(ram[0x704c / 4] == MCU_WAKE_FLAG_CEC);
+  assert(ram[0x7ff0 / 4] == 0xa857ff00U && ram[0x7ff8 / 4] == 1U &&
+         ram[0x7ffc / 4] == 300U);
+
+  /* Verify power-on SRAM garbage in MCU_WAKE_FLAGS is sanitized. */
+  ram[0x704c / 4] = 0xdeadbeefU;
   assert(gk6323_pmoc_prepare_off());
   assert(ram[0x7000 / 4] == MCU_FLAG_DEEP_OFF && !gen0 && !ram[0xf000 / 4]);
+  assert(ram[0x704c / 4] == 0U && !ram[0x7ff0 / 4] && !ram[0x7ff8 / 4] &&
+         !ram[0x7ffc / 4]);
+
   nonsec = 0;
   assert(!gk6323_pmoc_prepare_off());
   nonsec = 0x2a13c812;
