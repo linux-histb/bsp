@@ -68,8 +68,8 @@ cec_config = ["DRM_HISI_HISTB_HDMI=m","CEC_CORE=m","MEDIA_CEC_RC=y","RC_CORE=m",
 cec_node = "/soc/hdmi@f8ce0000"
 cec_properties = [
  "/soc/syscon@f8000000 x reg 0 f8000000 0 1000",
- "/soc/hdmi@f8ce0000 x reg 0 f8ce0000 0 10000 0 f8d30000 0 1000",
- "/soc/hdmi@f8ce0000 s reg-names core phy",
+ "/soc/hdmi@f8ce0000 x reg 0 f8ce0000 0 10000 0 f8d30000 0 1000 0 f8cf0000 0 8000 0 f8cf8000 0 4000 0 f8cfc000 0 400",
+ "/soc/hdmi@f8ce0000 s reg-names core phy pram dram mcu-cpu",
  "/soc/hdmi@f8ce0000 x interrupts 0 58 4 0 93 4",
  "/soc/hdmi@f8ce0000 s interrupt-names aon cec",
  "/soc/hdmi@f8ce0000 s clock-names ssc ssc-bypass osc os as tmds pixel",

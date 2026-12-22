@@ -1,0 +1,48 @@
+start	size	sources	factory_node	reg_index	compatible	factory_status	coverage	linux_node	linux_status	linux_source	object	note
+0xf1000000	0x10000	stock|ref802	/interrupt-controller	0	arm,gic-v3	okay	same base	/soc/interrupt-controller@f1000000	okay	drivers/irqchip/irq-gic-v3.c	built	
+0xf1040000	0x80000	stock|ref802	/interrupt-controller	1	arm,gic-v3	okay	same base	/soc/interrupt-controller@f1000000	okay	drivers/irqchip/irq-gic-v3.c	built	
+0xf8001000	0x1000	stock|ref802	/soc/amba/ir@f8001000	0	goke,gk-ir	okay	same base	/soc/ir@f8001000	okay	drivers/media/rc/ir-hix5hd2.c	built	
+0xf8004000	0x1000	stock|ref802	/soc/amba/gpio5	0	arm,pl061|arm,primecell	okay	same base	/soc/gpio@f8004000	okay	drivers/gpio/gpio-pl061.c	built	
+0xf8a20000	0x848	stock|ref802	/soc/goke_clock	1	gk6323v100c.clock|goke,clock-reset	okay	same base	/soc/syscon@f8a20000	okay	drivers/mfd/syscon.c	built	peripheral syscon, not proof of full clock semantics
+0xf8a20008	0x20	stock|ref802	/soc/gkmciv200.SD@f9c40000	2	gk6323v100c,gkmciv200	okay	subrange only	/soc/syscon@f8a20000	okay	drivers/mfd/syscon.c	built	shared IO range, check host-specific pad handling
+0xf8a2012c	0x4	stock|ref802	/soc/gkusbotg	2	gkusbotg	okay	shared range only	/soc/syscon@f8a20000	okay	drivers/mfd/syscon.c	built	host or syscon match does not demonstrate OTG role switching
+0xf8a21000	0x40	stock|ref802	/soc/gkmciv200.MMC@f9830000	1	gk6323v100c,gkmciv200	okay	same base	/soc/mmc@f9830000	okay	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	Lane 4 eMMC system sleep hooks. Hardware validation pending.
+0xf8a21090	0x20	stock|ref802	/soc/gkmciv200.SD@f9c40000	1	gk6323v100c,gkmciv200	okay	no Linux DT range					MMC host or pad resource absent from this board DT
+0xf8a210c0	0x40	stock|ref802	/soc/gkmciv200.SD@f9820000	1	gk6323v100c,gkmciv200	okay	no Linux DT range					MMC host or pad resource absent from this board DT
+0xf8a22000	0x400	stock|ref802	/soc/goke_clock	0	gk6323v100c.clock|goke,clock-reset	okay	same base	/soc/syscon@f8a22000	okay	drivers/clk/hisilicon/crg-hi3798mv310.c	built	
+0xf8a2301c	0x4	stock|ref802	/soc/regulator@f8a23020	0	goke,gk6323v100c-volt	okay	same base	/soc/regulator@f8a2301c	okay	drivers/regulator/hi3798mv310-regulator.c	built	
+0xf8a29000	0x20	stock|ref802	/soc/amba/timer@gksp804	0	goke,gksp804	okay	same base (disabled)	/soc/timer@f8a29000	disabled	drivers/clocksource/timer-hi3798cv200.c	built	Lane 4 five-channel timer, disabled. ARM architectural timer remains active.
+0xf8a2a000	0x20	stock|ref802	/soc/amba/timer@gksp804	1	goke,gksp804	okay	same base (disabled)	/soc/timer@f8a29000	disabled	drivers/clocksource/timer-hi3798cv200.c	built	Lane 4 five-channel timer, disabled. ARM architectural timer remains active.
+0xf8a2a020	0x20	stock|ref802	/soc/amba/timer@gksp804	2	goke,gksp804	okay	same base (disabled)	/soc/timer@f8a29000	disabled	drivers/clocksource/timer-hi3798cv200.c	built	Lane 4 five-channel timer, disabled. ARM architectural timer remains active.
+0xf8a2b000	0x20	stock|ref802	/soc/amba/timer@gksp804	3	goke,gksp804	okay	same base (disabled)	/soc/timer@f8a29000	disabled	drivers/clocksource/timer-hi3798cv200.c	built	Lane 4 five-channel timer, disabled. ARM architectural timer remains active.
+0xf8a2b020	0x20	stock|ref802	/soc/amba/timer@gksp804	4	goke,gksp804	okay	same base (disabled)	/soc/timer@f8a29000	disabled	drivers/clocksource/timer-hi3798cv200.c	built	Lane 4 five-channel timer, disabled. ARM architectural timer remains active.
+0xf8a2c000	0x1000	stock|ref802	/soc/amba/watchdog@f8a2c000	0	arm,sp805-wdt|arm,primecell	okay	same base	/soc/watchdog@f8a2c000	okay	drivers/watchdog/sp805_wdt.c	built	
+0xf8a35000	0x1000	stock|ref802	/soc/gkddr_watchzone@F8A35000	0	goke.ddr_watchzone	okay	no Linux DT range					shared SPI 31. No proven Linux binding
+0xf8a36000	0x1000	stock|ref802	/soc/gkddr_watchpoint@F8A36000	0	goke.ddr_watchpoint	okay	no Linux DT range					shared SPI 31. No proven Linux binding
+0xf8b00000	0x1000	stock|ref802	/soc/amba/uart@f8b00000	0	arm,pl011|arm,primecell	okay	same base	/soc/serial@f8b00000	okay	drivers/tty/serial/amba-pl011.c	built	
+0xf8b02000	0x1000	stock|ref802	/soc/amba/uart@f8b02000	0	arm,pl011|arm,primecell	okay	same base	/soc/serial@f8b02000	okay	drivers/tty/serial/amba-pl011.c	built	
+0xf8b03000	0x1000	stock|ref802	/soc/amba/uart@f8b03000	0	arm,pl011|arm,primecell	okay	same base (disabled)	/soc/serial@f8b03000	disabled	drivers/tty/serial/amba-pl011.c	built	
+0xf8b10000	0x1000	stock|ref802	/soc/amba/i2c@f8b10000	0	goke,gk-i2c	okay	same base (disabled)	/soc/i2c@f8b10000	disabled	drivers/i2c/busses/i2c-hix5hd2.c	built	
+0xf8b11000	0x1000	stock|ref802	/soc/amba/i2c@f8b11000	0	goke,gk-i2c	okay	same base (disabled)	/soc/i2c@f8b11000	disabled	drivers/i2c/busses/i2c-hix5hd2.c	built	
+0xf8b12000	0x1000	stock|ref802	/soc/amba/i2c@f8b12000	0	goke,gk-i2c	okay	same base (disabled)	/soc/i2c@f8b12000	disabled	drivers/i2c/busses/i2c-hix5hd2.c	built	
+0xf8b1a000	0x1000	stock|ref802	/soc/amba/spi@F8B1A000	0	arm,pl022|arm,primecell	okay	same base (disabled)	/soc/spi@f8b1a000	disabled	drivers/spi/spi-pl022.c	no object	
+0xf8b20000	0x1000	stock|ref802	/soc/amba/gpio0	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b20000	disabled	drivers/gpio/gpio-pl061.c	built	
+0xf8b21000	0x1000	stock|ref802	/soc/amba/gpio1	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b21000	disabled	drivers/gpio/gpio-pl061.c	built	
+0xf8b22000	0x1000	stock|ref802	/soc/amba/gpio2	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b22000	disabled	drivers/gpio/gpio-pl061.c	built	
+0xf8b23000	0x1000	stock|ref802	/soc/amba/gpio3	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b23000	disabled	drivers/gpio/gpio-pl061.c	built	
+0xf8b24000	0x1000	stock|ref802	/soc/amba/gpio4	0	arm,pl061|arm,primecell	okay	same base	/soc/gpio@f8b24000	okay	drivers/gpio/gpio-pl061.c	built	
+0xf8b26000	0x1000	stock|ref802	/soc/amba/gpio6	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b26000	disabled	drivers/gpio/gpio-pl061.c	built	
+0xf8b27000	0x1000	stock|ref802	/soc/amba/gpio7	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b27000	disabled	drivers/gpio/gpio-pl061.c	built	
+0xf8b28000	0x1000	stock|ref802	/soc/amba/gpio8	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b28000	disabled	drivers/gpio/gpio-pl061.c	built	
+0xf9200000	0x10000	stock|ref802	/soc/gpu@f9200000	0	arm,mali-450|arm,mali-utgard	okay	same base	/soc/gpu@f9200000	okay	drivers/gpu/drm/lima/lima_drv.c	built	6.18 range is larger. Do not infer identical GPU setup.
+0xf9820000	0x1000	stock|ref802	/soc/gkmciv200.SD@f9820000	0	gk6323v100c,gkmciv200	okay	no Linux DT range					MMC host or pad resource absent from this board DT
+0xf9830000	0x1000	stock|ref802	/soc/gkmciv200.MMC@f9830000	0	gk6323v100c,gkmciv200	okay	same base	/soc/mmc@f9830000	okay	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	Lane 4 eMMC system sleep hooks. Hardware validation pending.
+0xf9880000	0x10000	stock|ref802	/soc/gkusbotg	0	gkusbotg	okay	shared range only	/soc/usb@f9880000	okay	drivers/usb/host/ohci-platform.c	built	host or syscon match does not demonstrate OTG role switching
+0xf9880000	0x10000	stock|ref802	/soc/ohci@f9880000	0	generic-ohci	okay	same base	/soc/usb@f9880000	okay	drivers/usb/host/ohci-platform.c	built	
+0xf9890000	0x10000	stock|ref802	/soc/ehci@f9890000	0	generic-ehci	okay	same base	/soc/usb@f9890000	okay	drivers/usb/host/ehci-platform.c	built	
+0xf9890000	0x10000	stock|ref802	/soc/gkusbotg	1	gkusbotg	okay	shared range only	/soc/usb@f9890000	okay	drivers/usb/host/ehci-platform.c	built	host or syscon match does not demonstrate OTG role switching
+0xf98c0000	0x40000	stock|ref802	/soc/gkudc@f98c0000	0	gkudc	okay	no Linux DT range					USB device role unverified
+0xf9950000	0x100	stock|ref802	/soc/gkfmc100.NAND@f9950000	0	goke.gkfmc100	okay	no Linux DT range					factory NAND controller or data window
+0xf9c30000	0x4000	stock|ref802	/soc/gketh@f9c30000	0	goke,gketh	okay	same base	/soc/ethernet@f9c30000	okay	drivers/net/ethernet/hisilicon/hisi_femac.c	built	Lane 4 internal PHY2 production-code correction, conditional on bootloader calibration.
+0xf9c40000	0x1000	stock|ref802	/soc/gkmciv200.SD@f9c40000	0	gk6323v100c,gkmciv200	okay	same base (disabled)	/soc/mmc@f9c40000	disabled	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	
+0xfe200000	0x2176	stock|ref802	/soc/gkfmc100.NAND@f9950000	1	goke.gkfmc100	okay	no Linux DT range					factory NAND controller or data window

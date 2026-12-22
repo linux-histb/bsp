@@ -1,0 +1,23 @@
+{
+  "input_digests": {
+    "stock": "0dcdda02f681ccd6c14e744f6babe5ef831b8972a0c686de1fe0776f6af11732",
+    "ref802": "66665e19f723ea2bcf1079d44a86fe644d737283321f1e125dae070e8f5ca137",
+    "linux_dtb": "56313b249a3c8bba2a42a7a603559030d330229807c60a27f2780f7b89ca275b"
+  },
+  "factory": {
+    "stock": 47,
+    "ref802": 47
+  },
+  "linux_resources": 58,
+  "union_rows": 47,
+  "grouped": {
+    "same base": 17,
+    "subrange only": 1,
+    "shared range only": 3,
+    "no Linux DT range": 8,
+    "same base (disabled)": 18
+  },
+  "unique_factory_bases": 45,
+  "mapping_candidate_count": 70,
+  "mapping_candidate_no_dt": 20
+}

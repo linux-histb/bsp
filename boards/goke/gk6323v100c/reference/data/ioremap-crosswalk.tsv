@@ -1,0 +1,71 @@
+candidate	mentions	sources	callers	linux_resource_if_any	linux_source	object
+0xf8000000	2	ref802|stock	drv_sys_reg_init	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000048	8	ref802|stock	gkclk_disable_ir|gkclk_enable_ir|hdmi_crg_regs_init|ir_set_clk	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000084	2	ref802|stock	set_scu_boot_addr	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000094	2	ref802|stock	disp_init	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000098	2	ref802|stock	gk_regulator_probe	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf80000b4	2	ref802|stock	gk_regulator_probe	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf80000c4	2	ref802|stock	gk_regulator_probe	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf80000f0	2	ref802|stock	disp_init	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf80000f4	4	ref802|stock	get_mmc_io_voltage|get_nand_io_voltage	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000210	2	ref802|stock	hdmi_crg_regs_init	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000ee0	2	ref802|stock	get_chipid	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000f0c	2	ref802|stock	gk_regulator_probe	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8000f20	2	ref802|stock	disp_init	/soc/syscon@f8000000	drivers/mfd/syscon.c	built
+0xf8001000	2	ref802|stock	ir_plat_driver_probe	/soc/ir@f8001000	drivers/media/rc/ir-hix5hd2.c	built
+0xf8003000	1	ref802	keyled_init_ct1642			
+0xf8400000	2	ref802	c51_load_para|pmoc_drv_mod_init			
+0xf8407ff0	2	ref802	c51_get_wakeup_mode|c51_ioctl			
+0xf8407ff8	1	ref802	c51_get_standby_period			
+0xf840f000	2	ref802	get_mcu_status|set_mcu_status			
+0xf8a20000	2	ref802|stock	drv_sys_reg_init	/soc/syscon@f8a20000	drivers/mfd/syscon.c	built
+0xf8a20008	2	stock	gkmciv300_pltm_suspend|sdio_resume_reset_pin_ctrl	/soc/syscon@f8a20000	drivers/mfd/syscon.c	built
+0xf8a2012c	2	ref802|stock	usb_gadget_disconnect	/soc/syscon@f8a20000	drivers/mfd/syscon.c	built
+0xf8a20840	2	ref802|stock	get_chipid	/soc/syscon@f8a20000	drivers/mfd/syscon.c	built
+0xf8a21000	4	ref802|stock	drv_sys_reg_init|gkfmc100_set_sync_timing	/soc/mmc@f9830000	drivers/mmc/host/dw_mmc-hi3798mv200.c	built
+0xf8a22000	4	ref802|stock	drv_sys_reg_init|hdmi_crg_regs_init	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a22050	2	ref802|stock	slave_cores_power_up	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a220c0	6	ref802|stock	ca_system_set_clock|ca_system_set_reset|hal_advca_reset_otp	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a22380	2	ref802|stock	gkfmc100_driver_probe	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a2239c	8	ref802|stock	gkmciv300_edge_tuning_disable|gkmciv300_edge_tuning_enable|gkmciv300_set_dll_element|gkmciv300_set_ios	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a223a0	1	ref802	gkmciv300_get_sap_dll_taps	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a223a4	7	ref802|stock	gkmciv300_edge_tuning_disable|gkmciv300_edge_tuning_enable|gkmciv300_set_dll_element|gkmciv300_set_ios	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a223a8	2	ref802|stock	gkmciv300_get_sap_dll_taps	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a223ac	7	ref802|stock	gkmciv300_edge_tuning_disable|gkmciv300_edge_tuning_enable|gkmciv300_set_dll_element|gkmciv300_set_ios	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a223b0	1	ref802	gkmciv300_get_sap_dll_taps	/soc/syscon@f8a22000	drivers/clk/hisilicon/crg-hi3798mv310.c	built
+0xf8a23000	1	ref802	pmoc_drv_mod_init			
+0xf8a38050	1	ref802	temp_init			
+0xf8a38108	1	ref802	temp_init			
+0xf8a39108	1	ref802	temp_init			
+0xf8a90000	2	ref802|stock	ca_register_map			
+0xf8a90044	2	ref802|stock	__drv_advca_get_chip_version			
+0xf8a90144	2	ref802	c51_resume|c51_suspend			
+0xf8ab0000	6	ref802|stock	drv_sys_reg_init|gk_regulator_probe|hal_otpc_register_map	/soc/efuse@f8ab0000	drivers/nvmem/hi3798mv310-otp.c	built
+0xf8ab0128	1	ref802	get_advca_support			
+0xf8ab012c	1	ref802	c51_load_para			
+0xf8ab0178	1	ref802	gketh_config_internal_phy_trim	/soc/efuse@f8ab0000	drivers/nvmem/hi3798mv310-otp.c	built
+0xf8c104fc	1	ref802	GFX2D_HAL_HWC_Init			
+0xf8c14000	1	ref802	GFX2D_HAL_HWC_Init			
+0xf8c1f000	2	ref802|stock	tde_hal_init			
+0xf8c40000	1	stock	JPEG_DRV_K_ModInit	/soc/jpeg-decoder@f8c40000	drivers/media/platform/hisilicon/histb-jpgd.c	built
+0xf8c4f000	2	ref802|stock	JPEG_DRV_K_ModInit|JPEG_DRV_K_ModInit.part.2	/soc/jpeg-decoder@f8c40000	drivers/media/platform/hisilicon/histb-jpgd.c	built
+0xf8c7f000	2	ref802|stock	png_hal_init	/soc/png-decoder@f8c70000	drivers/media/platform/hisilicon/histb-png.c	built
+0xf8cb0000	1	ref802	vpss_hal_init	/soc/video-post-processing@f8cb0000	drivers/media/platform/hisilicon/histb-vpss.c	built
+0xf8cc5000	2	ref802|stock	DRV_GFBG_ModInit_K	/soc/display-controller@f8cc0000	drivers/gpu/drm/hisilicon/histb/histb-vdp-drv.c	built
+0xf8cc6800	2	ref802|stock	DRV_GFBG_ModInit_K	/soc/display-controller@f8cc0000	drivers/gpu/drm/hisilicon/histb/histb-vdp-drv.c	built
+0xf8ccc2a0	2	ref802|stock	hal_debug_vsync_oe	/soc/display-controller@f8cc0000	drivers/gpu/drm/hisilicon/histb/histb-vdp-drv.c	built
+0xf8cd0000	1	ref802	aiao_hw_init	/soc/audio-controller@f8cd0000	sound/soc/hisilicon/hi3798cv200-aiao.c	built
+0xf8ce0000	2	ref802|stock	hdmi_tx_ctrl_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf8ce0800	2	ref802|stock	hdmi_video_path_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf8ce1000	2	ref802|stock	hdmi_audio_path_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf8ce1800	2	ref802|stock	hdmi_tx_hdmi_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf8ce2000	2	ref802|stock	hdmi_tx_hdcp_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf8ce4000	2	ref802|stock	hdmi_tx_aon_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf8ce4800	2	ref802|stock	hdmi_tx_cec_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf8cf8000	2	ref802|stock	hal_hdmi_hdcp22_init			
+0xf8cfc000	2	ref802|stock	hdmi_mcu_cpu_regs_init			
+0xf8d30000	2	ref802|stock	hdmi_phy_regs_init	/soc/hdmi@f8ce0000	drivers/gpu/drm/bridge/hisilicon/histb-hdmi-mv310.c	built
+0xf9865000	4	ref802|stock	gkclk_enable_usb2	/soc/phy@f9865000	drivers/phy/hisilicon/phy-hi3798mv310-usb2.c	built
+0xf9866000	4	ref802|stock	gkclk_enable_usb2	/soc/phy@f9865000	drivers/phy/hisilicon/phy-hi3798mv310-usb2.c	built
+0xf9960000	4	ref802|stock	gkclk_enable_usb2	/soc/phy@f9865000	drivers/phy/hisilicon/phy-hi3798mv310-usb2.c	built
+0xffff9000	1	ref802	load_pm_code_to_ram			

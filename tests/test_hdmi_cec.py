@@ -24,8 +24,12 @@ TREE = """/dts-v1/;
         syscon@f8000000 { phandle = <1>; reg = <0 0xf8000000 0 0x1000>; };
         syscon@f8a22000 { phandle = <2>; };
         hdmi@f8ce0000 {
-            reg = <0 0xf8ce0000 0 0x10000 0 0xf8d30000 0 0x1000>;
-            reg-names = "core", "phy";
+            reg = <0 0xf8ce0000 0 0x10000>,
+                  <0 0xf8d30000 0 0x1000>,
+                  <0 0xf8cf0000 0 0x8000>,
+                  <0 0xf8cf8000 0 0x4000>,
+                  <0 0xf8cfc000 0 0x400>;
+            reg-names = "core", "phy", "pram", "dram", "mcu-cpu";
             interrupts = <0 88 4 0 147 4>;
             interrupt-names = "aon", "cec";
             hisilicon,sysctrl = <1>;

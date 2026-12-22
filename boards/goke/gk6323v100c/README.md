@@ -10,6 +10,8 @@ Linux reads its command line from the embedded DTB. Reserve the first
 page and the 2 MiB BL31 window. The VPSS physical DMA path requires
 its CMA pool below 1 GiB. Verified boards reserve 384 MiB.
 
+See [hardware register reference](reference/README.md) for disassembly-verified SoC register maps, MMIO census, and S3/DRAM specifications.
+
 See [board profiles](../../README.md) for memory population, pin
 assignments, bootloader inputs and the partition map.
 
@@ -19,14 +21,14 @@ A driver in the kernel tree does not prove that its pins are connected. The tabl
 
 | Area | Implementation and limits |
 | --- | --- |
-| Boot and power | Position-independent AArch32 U-Boot uses text DDR tables. BL31 starts secondary cores and loads an 8051 program for infrared standby. A matching NEC key triggers a watchdog cold boot. There is no DDR resume path. |
-| Platform | The clock controller provides 54 IDs, including separate card phases, TMDS derived from the pixel clock and per-engine gates. SoC revision reports a 37-bit hardware ID. The architectural timer stays active. A disabled SP804 controller describes one clocksource and four CPU event windows. |
+| Boot and power | Position-independent AArch32 U-Boot uses text DDR tables. BL31 starts/hotplugs secondary cores (PMC `0xf5040000` power-down), loads an 8051 program for IR cold standby, and implements PSCI `SYSTEM_SUSPEND` (true S3 Suspend-to-RAM with LPDDR4 self-refresh, BootROM `.reg` section `0x000b` wake, IR/Timer0 wake, bounded 8051 recovery watchdog, and direct GIC-600/CRG/USB2/eMMC context resume on non-secure silicon). |
+| Platform | The clock controller provides 54 IDs, including separate card phases, TMDS derived from the pixel clock, per-engine gates, and S3 syscore save/restore. SoC revision reports a 37-bit hardware ID. Four-core Cortex-A55 PMUv3 (`SPI 8..11`) and the architectural timer stay active. A disabled SP804 controller describes one clocksource and four CPU event windows. |
 | Storage | DW MMC supports 100 MHz HS400 eMMC, fallback to 50 MHz SDR, sleep callbacks and retuning. SD0 and SDIO1 have bank-aware clocks, phase settings and IOShare pad states. SD0 adds a switchable I/O supply. SDIO1 has an optional reset and card-detect sequencer. Both ports stay disabled. |
 | USB and buses | EHCI/OHCI host mode is the default. The shared USB2 PHY can route data to a DWC2 peripheral with bounded FIFOs and configfs ACM. Both sockets source VBUS. Isolate VBUS before any device-mode test. Three I2C controllers support reset, 400 kHz timing and arbitration-loss recovery. |
 | Networking and control | Fast Ethernet uses the optional OTP production selector for +3 or +5 internal PHY trim. UART2 carries RTL8761B Bluetooth. The kernel includes GPIO LEDs, a hardware RNG, an NEC keymap, a watchdog, thermal sensing and voltage control. |
-| Display and audio | Mali-450 Lima, VDP and HDMI 2.0 support CEC, RGB and YCbCr 4:4:4, 4:2:2 and 4:2:0, and 8/10/12-bit links. HDR10 and HLG require pre-encoded content. The direct RGB path retains eight-bit source precision. HDMI audio uses IEC 61937 over internal S/PDIF, N values derived from the 180-row ACR table and automatic CTS. AIAO and the V730 DAC allow separate playback. PAL/NTSC CVBS needs a verified SDATE/VDAC connection. |
-| Video | VDEC reserves 64-row linear slots and uses MDMA0 for MPEG-4 repeats. VPSS supports flips, 180-degree rotation and unscaled linear NV16/NV61 alongside NV12/NV21. VENC, JPEG and PNG use the media stack. The optional DVB demux handles transport-stream DMA with software PID filtering. |
-| Optional accelerators | V4L2 TDE handles copy, fill, composition, scaling and color conversion. Multicipher supplies DMA-backed AES ECB/CBC/CTR and SHA-1/SHA-256 with Crypto API self-tests. Confirm non-secure ownership before enabling either engine. |
+| Display and audio | Mali-450 Lima, VDP and HDMI 2.0 support CEC, RGB and YCbCr 4:4:4, 4:2:2 and 4:2:0, 8/10/12-bit links, GCP AVMUTE hygiene, and optional HDCP 2.2 TX (`request_firmware` 8051 MCU). VDP exposes VHDR/GHDR color pipelines (`CTM`, `DEGAMMA_LUT`, `GAMMA_LUT`) alongside BT.601/709/2020 video CSC and pre-encoded HDR10/HLG. HDMI audio uses IEC 61937 over internal S/PDIF, N values derived from the 180-row ACR table and automatic CTS. AIAO and the V730 DAC allow separate playback. PAL/NTSC CVBS needs a verified SDATE/VDAC connection. |
+| Video | VDEC reserves 64-row linear slots and uses MDMA0 for MPEG-4 repeats. VPSS supports flips, 180-degree rotation, unscaled linear NV16/NV61 alongside NV12/NV21, SNR/DB/DM, TNR, 2-pass TNR+SNR, 4-field MA-DEI, and single-pass MCDI up to the 960 px hardware line-buffer ceiling (falling back cleanly to 4-field MA-DEI above 960 px in V4L2 M2M). VENC, JPEG and PNG use the media stack. The optional DVB demux handles transport-stream DMA with software PID filtering. |
+| Optional accelerators | V4L2 TDE handles copy, fill, composition, scaling and color conversion. Multicipher supplies DMA-backed AES/SM4 (ECB/CBC/CTR), 3DES (ECB/CBC), SHA-1/224/256/384/512, and SM3 with Crypto API self-tests. Confirm non-secure ownership before enabling either engine. |
 | Board-dependent I/O | FMC100 supports single-bit SPI NOR/NAND commands. PL022, the CT1642 display and key scanner, and two independent SCI serial lines require appropriate wiring and resources. |
 
 The SoC tree leaves TDE, Multicipher, demux, FMC100, PL022, KeyLED, SD0, SDIO1 and all five SP804 windows disabled by default; CM311-5 ZG and Skyworth E900V20D (MBG01) enable TDE and Multicipher under open-source TF-A BL31; CM311-5 ZG drives the PWM voltage regulator while MBG01 retains its fixed BootROM supply rails. Enabling drivers in the kernel configuration alone does not activate disabled DT nodes.
