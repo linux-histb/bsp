@@ -18,9 +18,9 @@
     },
     "trusted-firmware-a": {
       "branch": "histb",
-      "commit": "b5c61c8e2e6f1212a3300e4b7c179ba90ba15cf0",
-      "tree": "bbf16c61ab80a6514a91803c6d30e69a686f2231",
-      "build_string": "b5c61c8",
+      "commit": "b422572d26be5c89fbfd5b3f6c0272968dc25ae3",
+      "tree": "6ee95cda9b736b7938a93fab373ce335624a5bfa",
+      "build_string": "b422572",
       "url": "https://github.com/linux-histb/trusted-firmware-a.git"
     }
   },

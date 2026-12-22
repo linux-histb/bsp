@@ -241,6 +241,15 @@ class Standby(unittest.TestCase):
         self.assertIn(
             'ATTRS{name}=="hix5hd2-ir", TAG+="power-switch"', rule.read_text()
         )
+        logind = (
+            TOP
+            / plan.directory
+            / "overlay/etc/systemd/logind.conf.d/10-histb-power-key.conf"
+        )
+        if logind.exists():
+            text = logind.read_text()
+            self.assertIn("HandlePowerKey=suspend", text)
+            self.assertIn("HandlePowerKeyLongPress=poweroff", text)
         if plan.board["rc_map"] and (TOP / "src/linux").exists():
             source = (
                 TOP

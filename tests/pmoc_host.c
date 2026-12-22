@@ -16,7 +16,7 @@
 #define write_daifset(flags) ((void)0)
 #define GK6323_WDT_GATE 0xf8a22178U
 #define GK6323_WDT0 0xf8a2c000U
-#define ERROR(...) abort()
+#define ERROR(...) ((void)0)
 #define dsbsy() ((void)0)
 #define mdelay(ms) ((void)0)
 #define wfi() longjmp(park, 1)
@@ -25,6 +25,7 @@ static jmp_buf park;
 static uint32_t ram[0x10000 / 4];
 static uint32_t gen0 = 0x66031013;
 static uint32_t gate = 0x90;
+static uint32_t nonsec = 0x2a13c812;
 static uint32_t watchdog[0x1000 / 4];
 static bool corrupt;
 
@@ -36,6 +37,8 @@ static uint32_t *reg(uintptr_t addr) {
     return watchdog + (addr - GK6323_WDT0) / 4;
   if (addr == 0xf8000080)
     return &gen0;
+  if (addr == 0xf8a90174)
+    return &nonsec;
   assert(addr == GK6323_WDT_GATE);
   return &gate;
 }
@@ -62,14 +65,21 @@ int main(void) {
   assert(load_standby());
   assert(ram[0x7004 / 4] == ARRAY_SIZE(power_keys) &&
          !ram[(0x7008 + 4 * ARRAY_SIZE(power_keys)) / 4]);
+  assert(gk6323_pmoc_prepare_off());
+  assert(ram[0x7000 / 4] == MCU_FLAG_DEEP_OFF && !gen0 && !ram[0xf000 / 4]);
+  nonsec = 0;
+  assert(!gk6323_pmoc_prepare_off());
+  nonsec = 0x2a13c812;
   ram[0xf000 / 4] = 1;
   assert(!load_standby());
+  assert(!gk6323_pmoc_prepare_off());
   ram[0xf000 / 4] = 0;
   corrupt = true;
   assert(!load_standby());
   corrupt = false;
+  gen0 = 0x66031013;
   if (!setjmp(park))
-    gk6323_system_off();
+    gk6323_pmoc_cold_standby();
   assert(gate == 0x81 && !gen0 && ram[0xf000 / 4] == 1);
   assert(!watchdog[2] && watchdog[3] == 1);
   assert(ram[0x7004 / 4] == ARRAY_SIZE(power_keys) &&

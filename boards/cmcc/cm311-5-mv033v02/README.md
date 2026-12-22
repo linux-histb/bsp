@@ -6,10 +6,10 @@ Verified hardware uses 2 GiB single-rank LPDDR4, 8 GB eMMC, 100 Mb/s Ethernet, a
 
 | Subsystem | Verified configuration |
 | --- | --- |
-| Boot | U-Boot 2026.10 (PIE entry at `0x00c10000` eMMC and `0x01010000` UART; v120 slot 6 for single-rank LPDDR4), TF-A BL31 (PSCI `SYSTEM_SUSPEND` true S3 verified live), 8051 PMOC, Linux 6.18.68 (full 2 GiB RAM unlocked, Cortex-A55 PMU, 105 °C IPA thermal trip) |
+| Boot | U-Boot 2026.10 (PIE entry at `0x00c10000` eMMC and `0x01010000` UART; v120 slot 6 for single-rank LPDDR4), TF-A BL31 (PSCI `SYSTEM_SUSPEND` true S3 and `SYSTEM_OFF` 8051 AON core power-down verified live), 8051 PMOC, Linux 6.18.68 (full 2 GiB RAM unlocked, Cortex-A55 PMU, 105 °C IPA thermal trip) |
 | Storage | 8-bit 1.8 V HS400 at 100 MHz (~125 MB/s sequential read), with automatic fallback to 50 MHz high-speed SDR when calibration is absent or CMD21 fails |
 | Controls | Red LED `GPIO5_0`, green LED `GPIO5_4`, active-high Bluetooth enable `GPIO4_2` (owned by kernel drivers) |
-| Infrared | `rc-cm311` combines [seven factory NEC profiles](ir/README.md) (284 distinct scan codes); 8051 standby firmware wakes via cold reset on eight power codes |
+| Infrared | `rc-cm311` combines [seven factory NEC profiles](ir/README.md) (284 distinct scan codes); short power press enters true S3 suspend, long power press (5 s) enters 8051 AON core power-down, and eight factory power codes wake from either state |
 | Audio | Concurrent ALSA playback across HDMI (`PCM 0`) and Tianlai V730 stereo analog DAC (`PCM 1`) |
 | Display | Mali-450 with [headless Mesa Lima](../../../rootfs/mesa/README.md), V4L2 TDE 2D blitter (`gk-tde`), VDP VHDR/GHDR color pipeline, HDMI 2.0 deep color/YCbCr/HDR10/HLG/IEC 61937/GCP AVMUTE, optional HDCP 2.2 8051 MCU (`request_firmware`), and interrupt-driven HDMI CEC on GICv3 interrupt ID 179 |
 | Media | HiVXE-2.0 VDEC, VPSS (flips, 180-degree rotation, NV12/NV21/NV16/NV61, SNR/DB/DM, TNR, 2-pass TNR+SNR, 4-field MA-DEI, and single-pass MCDI up to 960 px width with 1080i MA-DEI fallback), VENC, JPGD, and PNG with 384 MiB reusable CMA below 1 GiB (use tiled decoding for 1280×720 HEVC CTU32 and VP9) |
