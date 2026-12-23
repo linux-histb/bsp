@@ -13,6 +13,10 @@ SoC-generic register maps, MMIO crosswalks, and disassembly-verified hardware sp
 | [`suspend-to-ram.md`](suspend-to-ram.md) | End-to-end S3 suspend/wake mailbox protocol (`0xf8000080`/`0xf80000bc`/`0xf8000008`/`0xf840ec20`/`0xf840ec34`/`0xf840ed00`/`0xf8a80100`), non-secure bypass, and SRAM retention model ([`data/retention-model.tsv`](data/retention-model.tsv)) |
 | [`tzasc-2gib-analysis.md`](tzasc-2gib-analysis.md) | 2,048 MiB DRAM non-secure ownership proof, MDDRC AXI region bitfields, and unused DDR watchzone/watchpoint (`0xf8a35000`/`0xf8a36000`) audit |
 | [`chip-phy-timer.md`](chip-phy-timer.md) | 37-bit hardware chip ID, internal FEPHY `+3/+5` trim selector predicate, and 5-channel `gksp804` timer notes |
+| [`pmc-avs-hpm.md`](pmc-avs-hpm.md) | Complete PMC (`0xf8a23000..0x37c`) HPM/AVS register map, `g_cpu_freq_hpm_table`, disassembly proof that vendor closed-loop AVS is disabled, and shared PWM1 `VDD_CORE` floor analysis |
+| [`jpgd-png-venc-v500.md`](jpgd-png-venc-v500.md) | Disassembly-verified JPGD (`0xf8c40000`), PNG (`0xf8c70000`), and VENC/VEDU V500 (`0xf8c80000`) register maps, CRG/SMMU sequences, tuning tables, and runtime/S3 PM contracts |
+| [`hwc-adsp-mali-catchall-census.md`](hwc-adsp-mali-catchall-census.md) | Proof that GFX2D/HWC shares TDE silicon (`0xf8c10000`, 1,288-byte 7-layer descriptor), ADSP/AOE pure-ARM-SW proof, AIAO RX (`AI`) & VBI register maps, Mali-450 platform hooks, and 55-row 100% SoC block disposition table |
+| [`pq-hardware-atlas.md`](pq-hardware-atlas.md) | Complete VDP (`0xf8cc0000`) & VPSS (`0xf8cb0000`) PQ hardware register atlas across all 17 active and 9 absent modules (VHDR, GHDR, ZME, ART_DS, SHARP, ACC, LCACM, IFMD, DEI/MCDI, TNR/MCNR alpha LUTs, SNR ratio/motion-edge LUTs, DB, DM, LCHDR) |
 
 ## Integrity
 
