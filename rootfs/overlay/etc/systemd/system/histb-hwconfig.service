@@ -2,7 +2,7 @@
 Description=Read the HiSTB identity and set the wired MAC
 DefaultDependencies=no
 After=local-fs.target systemd-remount-fs.service systemd-udev-trigger.service
-Before=network-pre.target networking.service ssh.socket ssh.service
+Before=ifup@eth0.service ifup@end0.service network-pre.target networking.service ssh.socket ssh.service
 Wants=network-pre.target
 
 [Service]
