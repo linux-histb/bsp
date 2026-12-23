@@ -18,6 +18,7 @@ SoC-generic register maps, MMIO crosswalks, and disassembly-verified hardware sp
 | [`hwc-adsp-mali-catchall-census.md`](hwc-adsp-mali-catchall-census.md) | Proof that GFX2D/HWC shares TDE silicon (`0xf8c10000`, 1,288-byte 7-layer descriptor), ADSP/AOE pure-ARM-SW proof, AIAO RX (`AI`) & VBI register maps, Mali-450 platform hooks, and 55-row 100% SoC block disposition table |
 | [`pq-hardware-atlas.md`](pq-hardware-atlas.md) | Complete VDP (`0xf8cc0000`) & VPSS (`0xf8cb0000`) PQ hardware register atlas across all 17 active and 9 absent modules (VHDR, GHDR, ZME, ART_DS, SHARP, ACC, LCACM, IFMD, DEI/MCDI, TNR/MCNR alpha LUTs, SNR ratio/motion-edge LUTs, DB, DM, LCHDR) |
 | [`wol-pmoc-vbi-hdcp14-ddr-atlas.md`](wol-pmoc-vbi-hdcp14-ddr-atlas.md) | Complete FESTA S28V112 & FEMAC MAC Wake-on-LAN (`0x1f00..0x1f29`, `+0x500..+0x520`), 8051 IRQ router SFRs (`0xb2..0xb6`/`0xba..0xbd`), core-domain keep-on WoL/USB S3 wake rule, 4 HW IR protocol tables, HDMI HDCP 1.4 TX (`0xf8ce2000..0xf8ce20fc`), VDP SDATE CVBS VBI/TTX/CC/WSS, VDEC SCD (`0xf8c39c00`), FMC100 raw NAND timings, and multi-capacity 2/3/4 GiB LPDDR4 BootROM `.reg` deltas |
+| [`trustzone-sm2-otp-klad-atlas.md`](trustzone-sm2-otp-klad-atlas.md) | Forensic TrustZone `BL31` & TEE-absence closure plus disassembly-verified register maps for hardware `SM2` (`0xf9a38000`), `RSA` metadata (`0xf9a30000`), `OTP v200` (`0xf8ab0000` + fuse map), `ADVCA/KLAD` (`0xf8a90000`), `Multicipher` HDCP key-RAM (`0xf9a00000`), and `fastboot.ub`/userspace closure |
 
 ## Integrity
 
