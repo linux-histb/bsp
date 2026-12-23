@@ -212,7 +212,7 @@ tde_hal_init_node at 0x54b97c allocates 1304 bytes. The stock allocator keeps 16
 | 0x4f8 | Command interrupt enables [2:0], bit 3 clear |
 | 0x4fc | Next descriptor pointer |
 
-Relevant stock PCs are 0x54bd88 for SRC1, 0x54bf40 for SRC2, 0x54c1f0 for target, 0x54c4d4 for the operation switch, 0x54cee8 for global alpha, 0x54d374 for blend, 0x54e100 for resize and 0x54ec2c for CSC. Colour format 0 is the 32-bit path and 6 is RGB565. The target format 12 special case uses order 23 with a 32-bit store. The patch maps the latter to VUYA32. Validate byte order with primary colour bars before deployment.
+Relevant stock PCs are 0x54bd88 for SRC1, 0x54bf40 for SRC2, 0x54c1f0 for target, 0x54c4d4 for the operation switch, 0x54cee8 for global alpha, 0x54d374 for blend, 0x54e100 for resize and 0x54ec2c for CSC. In factory `g_en_tde_common_drv_color_fmt` (and verified on live GK6323V100C silicon), hardware colour formats are: 0=ARGB8888, 2=ARGB4444, 3=ARGB1555, 4=ARGB8565, 5=RGB888, 6=RGB444, 7=RGB555, and 8=RGB565. The target format 12 special case uses order 23 with a 32-bit store. The patch maps the latter to VUYA32. Validate byte order with primary colour bars before deployment.
 
 The RGB to limited Rec.709 matrix is (188,629,63), (-103,-347,450), (450,-409,-41), with DC (512,512,64) in register order. The second matrix case has (1024,0,1436), (1024,-352,-732), (1024,1816,0) and input DC (-512,-512,0). Current capture supports the former direction only. An XBGR32 capture invokes a separate fill then a source-over command with factors 5 and 4. The generic GFX2D eight-layer compositor, arbitrary ROP, palette, clipping, deflicker and multi-node scheduling are not exposed.
 

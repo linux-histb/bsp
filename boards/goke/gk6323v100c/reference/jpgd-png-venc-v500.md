@@ -21,7 +21,7 @@
 |---|---|---|---|---|
 | **VENC-P0-1** | VENC | **P0** | `VEDU_VCPI_MODE` (`0x001c`) omits mandatory bits `[29:28] = 3` (`0x30000000`) set unconditionally by `802` `cfg_vcpi_mode` | `histb-venc-v500.c:473-490` |
 | **VENC-P0-2** | VENC | **P0** | S3 suspend race: `histb_venc_suspend()` lacks `synchronize_irq()` + `cancel_delayed_work_sync(&venc->watchdog_work)` before `pm_runtime_force_suspend()` | `histb-venc-core.c:3083-3094` |
-| **PNG-P0-1** | PNG | **P0 (HW verify)** | `PNG_TRANS_COLOR0` (`0x78`) R/G halfword swap (`trns_red_low = true`) conflicts with `stock`/`802` `png_hal_set_transform` + `png_read_proc` ordering — must test RGB `tRNS` on real GK6323 silicon | `histb-png.c:326-328, 957-958` |
+| **PNG-P0-1** | PNG | **P0 (VERIFIED ON SILICON)** | Live GK6323V100C silicon test with RGB `tRNS=(0x11,0x22,0x33)` confirmed `(0x11,0x22,0x33)->A=0x00` and `(0x22,0x11,0x33)->A=0xff`: `trns_red_low = true` (`green<<16 \| red`) is bit-exact on GK6323 hardware | `histb-png.c:405-408, 991` |
 | **JPGD-P1-1** | JPGD | **P1** | GK6323 rejects SOF1 (`0xc1`, extended sequential 8-bit Huffman) because `extended_sequential` is only enabled for `hi3798cv200-jpgd` | `histb-jpgd.c:1032-1035` |
 | **PNG-P1-1** | PNG | **P1** | GK6323 rejects 1/2/4-bit grayscale & 16-bit PNGs (and halves filter buf) because `png->cv200` excludes `gk6323v100c-png` despite full HW support in `stock`/`802` | `histb-png.c:257, 956, 1005` |
 | **VENC-P1-1** | VENC | **P1** | `histb-venc-v500.c` inherits MV310 tuning: 3 word diffs in `v500_defaults`, 5 word diffs in HEVC protocol defaults, and broken AVBR HEVC P-frame lambda path (writes MMIO instead of DDR-cfg `image[0xad..0xfc]`) | `histb-venc-v500.c:236-352, 434-438, 783-795` |
