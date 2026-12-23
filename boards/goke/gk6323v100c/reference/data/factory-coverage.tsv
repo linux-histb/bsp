@@ -6,7 +6,7 @@ start	size	sources	factory_node	reg_index	compatible	factory_status	coverage	lin
 0xf8a20000	0x848	stock|ref802	/soc/goke_clock	1	gk6323v100c.clock|goke,clock-reset	okay	same base	/soc/syscon@f8a20000	okay	drivers/mfd/syscon.c	built	peripheral syscon, not proof of full clock semantics
 0xf8a20008	0x20	stock|ref802	/soc/gkmciv200.SD@f9c40000	2	gk6323v100c,gkmciv200	okay	subrange only	/soc/syscon@f8a20000	okay	drivers/mfd/syscon.c	built	shared IO range, check host-specific pad handling
 0xf8a2012c	0x4	stock|ref802	/soc/gkusbotg	2	gkusbotg	okay	shared range only	/soc/syscon@f8a20000	okay	drivers/mfd/syscon.c	built	host or syscon match does not demonstrate OTG role switching
-0xf8a21000	0x40	stock|ref802	/soc/gkmciv200.MMC@f9830000	1	gk6323v100c,gkmciv200	okay	same base	/soc/mmc@f9830000	okay	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	Lane 4 eMMC system sleep hooks. Hardware validation pending.
+0xf8a21000	0x40	stock|ref802	/soc/gkmciv200.MMC@f9830000	1	gk6323v100c,gkmciv200	okay	same base	/soc/mmc@f9830000	okay	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	eMMC HS400 + IOShare S3 suspend/resume + reboot RST_n active and verified live.
 0xf8a21090	0x20	stock|ref802	/soc/gkmciv200.SD@f9c40000	1	gk6323v100c,gkmciv200	okay	no Linux DT range					MMC host or pad resource absent from this board DT
 0xf8a210c0	0x40	stock|ref802	/soc/gkmciv200.SD@f9820000	1	gk6323v100c,gkmciv200	okay	no Linux DT range					MMC host or pad resource absent from this board DT
 0xf8a22000	0x400	stock|ref802	/soc/goke_clock	0	gk6323v100c.clock|goke,clock-reset	okay	same base	/soc/syscon@f8a22000	okay	drivers/clk/hisilicon/crg-hi3798mv310.c	built	
@@ -36,12 +36,12 @@ start	size	sources	factory_node	reg_index	compatible	factory_status	coverage	lin
 0xf8b28000	0x1000	stock|ref802	/soc/amba/gpio8	0	arm,pl061|arm,primecell	okay	same base (disabled)	/soc/gpio@f8b28000	disabled	drivers/gpio/gpio-pl061.c	built	
 0xf9200000	0x10000	stock|ref802	/soc/gpu@f9200000	0	arm,mali-450|arm,mali-utgard	okay	same base	/soc/gpu@f9200000	okay	drivers/gpu/drm/lima/lima_drv.c	built	6.18 range is larger. Do not infer identical GPU setup.
 0xf9820000	0x1000	stock|ref802	/soc/gkmciv200.SD@f9820000	0	gk6323v100c,gkmciv200	okay	no Linux DT range					MMC host or pad resource absent from this board DT
-0xf9830000	0x1000	stock|ref802	/soc/gkmciv200.MMC@f9830000	0	gk6323v100c,gkmciv200	okay	same base	/soc/mmc@f9830000	okay	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	Lane 4 eMMC system sleep hooks. Hardware validation pending.
+0xf9830000	0x1000	stock|ref802	/soc/gkmciv200.MMC@f9830000	0	gk6323v100c,gkmciv200	okay	same base	/soc/mmc@f9830000	okay	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	eMMC HS400 + IOShare S3 suspend/resume + reboot RST_n active and verified live.
 0xf9880000	0x10000	stock|ref802	/soc/gkusbotg	0	gkusbotg	okay	shared range only	/soc/usb@f9880000	okay	drivers/usb/host/ohci-platform.c	built	host or syscon match does not demonstrate OTG role switching
 0xf9880000	0x10000	stock|ref802	/soc/ohci@f9880000	0	generic-ohci	okay	same base	/soc/usb@f9880000	okay	drivers/usb/host/ohci-platform.c	built	
 0xf9890000	0x10000	stock|ref802	/soc/ehci@f9890000	0	generic-ehci	okay	same base	/soc/usb@f9890000	okay	drivers/usb/host/ehci-platform.c	built	
 0xf9890000	0x10000	stock|ref802	/soc/gkusbotg	1	gkusbotg	okay	shared range only	/soc/usb@f9890000	okay	drivers/usb/host/ehci-platform.c	built	host or syscon match does not demonstrate OTG role switching
-0xf98c0000	0x40000	stock|ref802	/soc/gkudc@f98c0000	0	gkudc	okay	no Linux DT range					USB device role unverified
+0xf98c0000	0x40000	stock|ref802	/soc/gkudc@f98c0000	0	gkudc	okay	same base	/soc/usb@f98c0000	okay	drivers/usb/dwc2/platform.c	built	GK6323 DWC2 peripheral gadget + L2 S3 recovery + USB2 role switch enabled
 0xf9950000	0x100	stock|ref802	/soc/gkfmc100.NAND@f9950000	0	goke.gkfmc100	okay	no Linux DT range					factory NAND controller or data window
 0xf9c30000	0x4000	stock|ref802	/soc/gketh@f9c30000	0	goke,gketh	okay	same base	/soc/ethernet@f9c30000	okay	drivers/net/ethernet/hisilicon/hisi_femac.c	built	Lane 4 internal PHY2 production-code correction, conditional on bootloader calibration.
 0xf9c40000	0x1000	stock|ref802	/soc/gkmciv200.SD@f9c40000	0	gk6323v100c,gkmciv200	okay	same base (disabled)	/soc/mmc@f9c40000	disabled	drivers/mmc/host/dw_mmc-hi3798mv200.c	built	
