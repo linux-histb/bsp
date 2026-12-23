@@ -12,8 +12,8 @@
     },
     "linux": {
       "branch": "histb-6.18.y",
-      "commit": "0f28415d4de41667e1c3d9a7fe6cf7af0a5eae59",
-      "tree": "ec0771aebe2fd427bd2c78ad95bcce9bcfc93053",
+      "commit": "b4d869c3457abf48d86e72ce996b9e3f8fe9273a",
+      "tree": "5cc09c912d0c2d10c81caacf9054bbee782a611d",
       "url": "https://github.com/linux-histb/linux.git"
     },
     "trusted-firmware-a": {

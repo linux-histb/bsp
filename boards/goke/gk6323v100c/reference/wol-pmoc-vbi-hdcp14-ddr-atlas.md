@@ -43,6 +43,7 @@ Fallback hardware wake engine when PHY-side WoL is unavailable (`gketh_set_mac_w
 | `+0x0520` | `PMT_WKF_CRC23` | `[15:0]` Filter 2 CRC-16, `[31:16]` Filter 3 CRC-16. |
 
 - **MAC PMT CRC-16 algorithm**: Initial seed `0xffff`, polynomial `0x8005` (MSB-first), each selected payload byte is bit-reversed (`bitrev8`) before table lookup (`crc = table[bitrev8(b) ^ (crc >> 8)] ^ ((crc << 8) & 0xffff)`).
+- **Live-silicon 8051 wakeup routing**: On GK6323V100C silicon, 8051 wakeup router `SFR 0xbc[4]` is driven by **FEMAC MAC PMT (`+0x500`)** and **gated by `GLB_IRQ_ENA[19]` (`IRQ_ENA_ALL = 0x00080000` at `0xf9c31334`)**. Leaving `GLB_IRQ_ENA == 0` blocks `SFR 0xbc[4]` even when `PMT_CTRL[5]` latches (`0x2a`); unmasking `IRQ_ENA_ALL` alone (with port RX/TX masks cleared) asserts `SFR 0xbc[4]` level-high exclusively on matching PMT wake frames with zero false wakeups from normal traffic. Internal FESTA PHY `0x1f00` must remain powered (no `BMCR_PDOWN`) to keep the MII link alive, though FESTA `0x1f00` alone does not assert `SFR 0xbc[4]`.
 
 ---
 
