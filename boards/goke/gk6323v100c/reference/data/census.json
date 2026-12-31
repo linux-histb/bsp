@@ -1,0 +1,170 @@
+{
+  "stock": {
+    "sha256": "2452f4cf6ff67da160508b499230715ca2763b8d58ca24d76703ff11e1f55cd1",
+    "bytes": 23629824,
+    "count": 69341,
+    "base": "0xa0008000",
+    "offset_table": "0x9a60a0",
+    "names": "0x9e9c40",
+    "markers": "0xaba320",
+    "marker_count": 271,
+    "tokens": "0xaba760",
+    "token_index": "0xabab30",
+    "unique_offsets": 68230,
+    "unique_names": 68232,
+    "type_counts": {
+      "T": 18981,
+      "t": 15192,
+      "W": 165,
+      "D": 1842,
+      "d": 16845,
+      "r": 13893,
+      "R": 39,
+      "B": 492,
+      "b": 1883,
+      "V": 9
+    },
+    "high_words_by_offset_mod4": [
+      188830,
+      271161,
+      328351,
+      349575
+    ],
+    "raw_pages": 57573,
+    "candidate_forms": {
+      "ldr_pc": 1662,
+      "mov_imm": 4
+    },
+    "direct_mapping_calls": 127,
+    "calls_with_nearby_high_argument": 71,
+    "vendor": {
+      "sha256": "706eb0ad8cf90679af14f6d2e8c7da0bb6ec9ce85915a8c14e1ef3c9c095b08d",
+      "directories": 30,
+      "entries": 284,
+      "modules": 8,
+      "unreadable_directory": [
+        [
+          412,
+          "/lib"
+        ],
+        [
+          340,
+          "/firmware"
+        ],
+        [
+          260,
+          "/etc"
+        ],
+        [
+          565,
+          "<inode-565>"
+        ],
+        [
+          420,
+          "<inode-420>"
+        ],
+        [
+          418,
+          "<inode-418>"
+        ],
+        [
+          334,
+          "<inode-334>"
+        ],
+        [
+          331,
+          "<inode-331>"
+        ],
+        [
+          328,
+          "<inode-328>"
+        ],
+        [
+          326,
+          "<inode-326>"
+        ],
+        [
+          321,
+          "<inode-321>"
+        ],
+        [
+          301,
+          "<inode-301>"
+        ],
+        [
+          284,
+          "<inode-284>"
+        ],
+        [
+          282,
+          "<inode-282>"
+        ],
+        [
+          270,
+          "<inode-270>"
+        ],
+        [
+          268,
+          "<inode-268>"
+        ],
+        [
+          265,
+          "<inode-265>"
+        ]
+      ],
+      "allocated_inodes": 601,
+      "regular_files": 406,
+      "relocatable_elf": 8
+    }
+  },
+  "ref802": {
+    "sha256": "faf6c705c176dc9bd09fc1078e6a502beaa8e8262b03859c1fe7a0c11b515707",
+    "bytes": 23842816,
+    "count": 114930,
+    "base": "0xc0008000",
+    "offset_table": "0x101ae40",
+    "names": "0x108b230",
+    "markers": "0x11dde10",
+    "marker_count": 449,
+    "tokens": "0x11de520",
+    "token_index": "0x11de8f0",
+    "unique_offsets": 113667,
+    "unique_names": 112072,
+    "type_counts": {
+      "T": 29168,
+      "t": 23974,
+      "W": 184,
+      "D": 1788,
+      "d": 28121,
+      "r": 27856,
+      "R": 57,
+      "B": 708,
+      "b": 3074
+    },
+    "high_words_by_offset_mod4": [
+      75597,
+      215902,
+      350175,
+      386584
+    ],
+    "raw_pages": 9913,
+    "candidate_forms": {
+      "mov_movt": 2040,
+      "ldr_pc": 2,
+      "movw_movt": 759,
+      "mov_imm": 10
+    },
+    "direct_mapping_calls": 172,
+    "calls_with_nearby_high_argument": 94,
+    "vendor": {
+      "sha256": "bc3f7811a93e11a30d04beafa5a35ddf6a721292d14c6f4ad460d0e97424c1d4",
+      "directories": 30,
+      "entries": 591,
+      "modules": 8,
+      "unreadable_directory": [],
+      "allocated_inodes": 601,
+      "regular_files": 406,
+      "relocatable_elf": 8
+    }
+  }
+}
