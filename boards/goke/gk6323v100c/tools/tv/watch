@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+cd "$(dirname "$(readlink -f "$0")")"
+if [ -d lib ]; then
+    export LD_LIBRARY_PATH="$PWD/lib"
+    export GST_PLUGIN_SYSTEM_PATH_1_0="$PWD/plugins"
+    export GST_PLUGIN_SCANNER_1_0="$PWD/bin/gst-plugin-scanner"
+fi
+export GST_DEBUG_NO_COLOR=1
+export GST_DEBUG="${GST_DEBUG:-1,videodecoder:2}"
+if [ "$(id -u)" = 0 ]; then
+    install -d -m 0700 -o nobody -g nogroup /run/histb-tv
+    export XDG_CACHE_HOME=/run/histb-tv
+fi
+exec python3 -EsBu tv.py "$@"
