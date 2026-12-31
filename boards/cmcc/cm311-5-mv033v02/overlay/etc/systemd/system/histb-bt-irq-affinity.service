@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-2.0-only
+[Unit]
+Description=Separate UART2 Bluetooth interrupts from console printing
+DefaultDependencies=no
+Before=systemd-udev-trigger.service bluetooth.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/histb-bt-irq-affinity
+
+[Install]
+WantedBy=multi-user.target bluetooth.target

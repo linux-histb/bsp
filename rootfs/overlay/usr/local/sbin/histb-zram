@@ -1,0 +1,44 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+dev=/dev/zram0
+owner=/run/histb-zram.owner
+if [ -f /etc/histb-layout ]; then
+    # shellcheck disable=SC1091
+    . /etc/histb-layout
+fi
+
+zram_size() {
+    if [ -n "${ZRAM_SIZE:-}" ]; then
+        printf '%s\n' "$ZRAM_SIZE"
+        return
+    fi
+    awk '/^MemTotal:/ {
+        mb = int($2 / 4096)
+        if (mb < 256) mb = 256
+        if (mb > 1024) mb = 1024
+        printf "%dM\n", mb
+    }' /proc/meminfo
+}
+
+case "$1" in
+    start)
+        size=$(zram_size)
+        modprobe zram num_devices=1
+        [ -b "$dev" ] || [ "$(zramctl --find)" = "$dev" ]
+        [ "$(cat /sys/block/zram0/disksize)" = 0 ] || exit 1
+        zramctl --algorithm lz4 --size "$size" "$dev"
+        trap 'zramctl --reset "$dev"' EXIT
+        mkswap "$dev"
+        swapon -p 100 -d "$dev"
+        trap - EXIT
+        touch "$owner"
+        ;;
+    stop)
+        [ -f "$owner" ] || exit 0
+        swapoff "$dev"
+        zramctl --reset "$dev"
+        rm -f "$owner"
+        ;;
+    *) exit 2 ;;
+esac

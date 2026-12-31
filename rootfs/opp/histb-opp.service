@@ -1,0 +1,31 @@
+[Unit]
+Description=Bluetooth Object Push inbox for paired and trusted devices
+Wants=bluetooth.service
+After=bluetooth.service dbus.service systemd-tmpfiles-setup.service
+
+[Service]
+Type=simple
+User=histb-opp
+Group=histb-opp
+UMask=0077
+BindPaths=/var/lib/bluetooth/inbox:/run/histb-inbox
+ExecStart=/usr/bin/dbus-run-session -- /usr/libexec/bluetooth/obexd -n -r /run/histb-inbox
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/run/histb-inbox
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_BLUETOOTH AF_NETLINK
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

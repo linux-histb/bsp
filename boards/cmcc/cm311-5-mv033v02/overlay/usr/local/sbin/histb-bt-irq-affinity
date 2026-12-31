@@ -1,0 +1,30 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+
+[ "$(cat /sys/devices/system/cpu/cpu1/online 2>/dev/null)" = 1 ] || exit 0
+
+# PL011 shares the uart-pl011 IRQ label. Resolve f8b02000.serial by MMIO.
+irq=$(awk 'tolower($0) ~ / mmio:0xf8b02000 irq:[1-9][0-9]*/ {
+    split($0, fields, " irq:")
+    print fields[2] + 0
+    exit
+}' /proc/tty/driver/ttyAMA)
+[ -n "$irq" ] || exit 0
+
+# Before coldplug, keep the printer off both the initial and final IRQ CPUs.
+if [ -e "/proc/irq/$irq/smp_affinity_list" ]; then
+    echo 1 >"/proc/irq/$irq/smp_affinity_list"
+    printer=0
+else
+    [ "$(cat /sys/devices/system/cpu/cpu2/online 2>/dev/null)" = 1 ] || exit 0
+    printer=2
+fi
+
+for comm in /proc/[0-9]*/comm; do
+    if IFS= read -r name 2>/dev/null <"$comm" && [ "$name" = pr/ttyAMA0 ]; then
+        pid=${comm%/comm}
+        taskset -pc "$printer" "${pid##*/}" >/dev/null
+        break
+    fi
+done

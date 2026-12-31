@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Let logind own KEY_POWER even when the receiver has no keyboard keys.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="hix5hd2-ir", TAG+="power-switch"
