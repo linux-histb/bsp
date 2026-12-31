@@ -1,0 +1,12 @@
+kind = "emmc-5part"
+sector_size = 512
+disk_mib = 7128
+names = ["fastboot","bootargs","hwconfig","kernel","rootfs"]
+sizes_mib = [1,1,1,16,-1]
+env_copy = 0x80000
+env_bytes = 65536
+daily_file = "kernel.img"
+outer_container = "uimage"
+inner_load = 0x1ffffc0
+usb_file = "CM311RSC.IMG"
+root_label = "HISTB_ROOTFS"

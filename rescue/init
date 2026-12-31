@@ -1,0 +1,67 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# No command in this script mounts an eMMC partition.
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root LC_ALL=C
+umask 077
+# shellcheck disable=SC1091
+. /etc/histb-layout || exit 1
+mount -t devtmpfs devtmpfs /dev || exit 1
+exec </dev/console >/dev/console 2>&1
+mount -t proc proc /proc || exit 1
+mount -t sysfs sysfs /sys || exit 1
+mount -t tmpfs -o size=16m,mode=0755 tmpfs /run || exit 1
+mount -t tmpfs -o size=16m,mode=1777 tmpfs /tmp || exit 1
+hostname "$(cat /etc/hostname)"
+cat /etc/motd
+while read -r module; do
+    insmod "/lib/rescue/$module" || echo "module failed: $module"
+done </etc/insmod.list
+mdev -s
+/bin/lights &
+parts_ready() {
+    [ -b /dev/mmcblk0 ] && [ -b "$IDENTITY_DEVICE" ] || return 1
+    [ -s /etc/histb-parts ] || return 1
+    while read -r disk _; do
+        [ -b "/dev/$disk" ] && [ -e "/sys/class/block/$disk/ro" ] || return 1
+    done </etc/histb-parts
+}
+halt_job() {
+    echo "Cannot protect eMMC. Flashing disabled."
+    echo ERROR >/run/led.state
+    while :; do sleep 3600; done
+}
+tries=0
+until parts_ready; do
+    [ "$tries" -lt 15 ] || halt_job
+    sleep 1
+    tries=$((tries + 1))
+done
+
+# All declared partitions are present. Include extra partitions and boot areas.
+if [ ! -f /etc/flash-enabled ]; then
+    blockdev --setro /dev/mmcblk0 || halt_job
+fi
+for part in /dev/mmcblk0p* /dev/mmcblk0boot*; do
+    [ -b "$part" ] || continue
+    case "$part" in
+        "$KERNEL_DEVICE" | "$ROOT_DEVICE")
+            if [ -f /etc/flash-enabled ]; then continue; fi
+            ;;
+    esac
+    blockdev --setro "$part" || halt_job
+done
+if guard --mac >/dev/null; then
+    touch /run/identity-ok
+else
+    echo "Missing or invalid identity. Flashing disabled."
+fi
+if [ ! -f /etc/flash-enabled ]; then
+    echo IDLE >/run/led.state
+elif [ -f /run/identity-ok ]; then
+    /bin/job
+else
+    echo ERROR >/run/led.state
+fi
+while :; do
+    sleep 3600
+done

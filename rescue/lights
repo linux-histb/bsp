@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# shellcheck disable=SC1091
+. /etc/histb-layout
+[ -n "$POWER_LED" ] || exit 0
+set_lamps() {
+    echo "$1" >/sys/class/leds/"$POWER_LED"/brightness 2>/dev/null
+    [ -n "$STATUS_LED" ] && echo "$2" >/sys/class/leds/"$STATUS_LED"/brightness 2>/dev/null
+}
+while :; do
+    case "$(cat /run/led.state 2>/dev/null)" in
+        WAIT_IR)
+            set_lamps 1 0
+            usleep 125000
+            set_lamps 0 1
+            usleep 125000
+            ;;
+        CHECK | WRITE)
+            set_lamps 0 1
+            usleep 450000
+            set_lamps 0 0
+            usleep 450000
+            ;;
+        ERROR)
+            set_lamps 0 1
+            sleep 1
+            ;;
+        DONE)
+            set_lamps 1 0
+            sleep 1
+            ;;
+        *)
+            set_lamps 1 0
+            usleep 80000
+            set_lamps 0 0
+            usleep 300000
+            ;;
+    esac
+done 2>/dev/null

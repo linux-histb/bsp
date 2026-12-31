@@ -1,0 +1,46 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# A candidate must be a USB disk on a real USB path and contain our short name.
+set -u
+die() {
+    echo ERROR >/run/led.state
+    echo "Flash halted: $*" >>/run/flash.log
+    cat /run/flash.log >/dev/console
+    exit 1
+}
+echo IDLE >/run/led.state
+IFS= read -r rescue_name </etc/rescue-file || die 'missing rescue name'
+sleep 4
+mdev -s
+found=''
+for disk in /sys/class/block/sd*; do
+    [ -e "$disk" ] || continue
+    case "$(readlink -f "$disk")" in
+        */usb[0-9]*/*) ;; *) continue ;; esac
+    node="/dev/${disk##*/}"
+    [ -b "$node" ] || continue
+    mount -t vfat -o ro,nodev,nosuid,noexec,shortname=mixed "$node" /usb 2>/dev/null || continue
+    if [ -f "/usb/$rescue_name" ]; then
+        [ -z "$found" ] || die 'multiple rescue volumes'
+        found=$node
+    fi
+    umount /usb || die 'scan unmount'
+done
+[ -n "$found" ] || exit 0
+mount -t vfat -o ro,nodev,nosuid,noexec,shortname=mixed "$found" /usb || die 'mount'
+[ -f "/usb/$rescue_name" ] || die 'volume changed'
+if [ -w /sys/class/rc/rc0/protocols ]; then
+    echo nec >/sys/class/rc/rc0/protocols || echo 'NEC decoder unavailable'
+fi
+if guard "$found" >/run/flash.log 2>&1; then
+    cat /run/flash.log
+    umount /usb || die 'final unmount'
+else
+    # Do not touch any other mount if the USB device disappeared.
+    if grep -q "^$found /usb vfat " /proc/mounts &&
+        mount -o remount,rw,sync,nodev,nosuid,noexec "$found" /usb; then
+        cat /run/flash.log >>/usb/FLASH_ERROR.LOG && sync
+        umount /usb
+    fi
+    die 'guard failure; no reboot'
+fi
