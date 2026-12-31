@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="410" viewBox="0 0 900 410" role="img" aria-labelledby="title desc">
+<title id="title">MV033V02 · J307 UART and C110</title>
+<desc id="desc">Start at the square pad on the front. The pins are GND, RX, TX and unused. C110 is near X100 on the back. Never bridge its pads.</desc>
+<rect width="900" height="410" fill="#0d2231"/>
+<g font-family="Noto Sans, sans-serif" fill="#edf7f9">
+<text x="34" y="43" font-size="23" font-weight="bold">MV033V02 · UART and component locations</text>
+<g fill="#133d43" stroke="#3a716d"><rect x="30" y="70" width="403" height="260" rx="12"/><rect x="465" y="70" width="403" height="260" rx="12"/></g>
+<g font-size="18"><text x="55" y="105">Front · J307 from the square pad</text><text x="488" y="105">Back · C110 near X100</text></g>
+<g stroke="#e6be73" stroke-width="6" fill="#081b28"><rect x="69" y="133" width="22" height="22"/><circle cx="80" cy="191" r="12"/><circle cx="80" cy="238" r="12"/><circle cx="80" cy="285" r="12"/></g>
+<g stroke="#80d9c3" stroke-width="2"><path d="M97 144H183 M97 191H183 M97 238H183"/></g>
+<g font-size="17"><text x="196" y="150">GND → adapter GND</text><text x="196" y="197">RX ← adapter TX</text><text x="196" y="244">TX → adapter RX</text><text x="196" y="291" fill="#ffb588">Leave unconnected</text></g>
+<rect x="630" y="199" width="128" height="78" rx="12" fill="#b7c9cc"/><text x="664" y="245" fill="#0d2231" font-size="20">X100</text>
+<g transform="translate(560 151) rotate(-20)"><rect x="-10" y="-10" width="69" height="42" fill="none" stroke="#ffd384" stroke-width="2"/><rect width="48" height="22" fill="#ae895f"/><path stroke="#c5d3d8" stroke-width="10" d="M4 0V22M44 0V22"/></g>
+<path d="M623 146H693" stroke="#ffd384"/><text x="705" y="152" font-size="18">C110</text><text x="494" y="307" fill="#ffb588" font-size="16">Do not bridge C110. Diagram not to scale.</text>
+<text x="36" y="378" font-size="17" fill="#90e4cf">115200 8N1 · Check UART voltage first · Leave VCC open · USB rescue needs no jumper</text>
+</g></svg>

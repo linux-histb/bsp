@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: GPL-2.0-only
+name: CI
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: bsp-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      compile: ${{ steps.paths.outputs.compile }}
+      boards: ${{ steps.paths.outputs.boards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine build impact
+        id: paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, subprocess, board_plan
+          base = os.environ.get("BASE", "")
+          paths = None
+          force = (os.environ.get("GITHUB_REF_TYPE") == "tag" or
+                   os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch")
+          if not force and base and subprocess.run(
+              ["git", "cat-file", "-e", f"{base}^{{commit}}"],
+              stderr=subprocess.DEVNULL,
+          ).returncode == 0:
+              paths = [
+                  p
+                  for p in subprocess.check_output(
+                      ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD"],
+                      text=True,
+                  ).split("\0")
+                  if p
+              ]
+          compile_needed, boards = board_plan.impacted_boards(paths)
+          print(f"compile={'true' if compile_needed else 'false'}")
+          print(f"boards={json.dumps(boards)}")
+          PY
+      - name: Install check tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            gcc libc6-dev linux-libc-dev python3 \
+            gcc-aarch64-linux-gnu libc6-dev-arm64-cross clang-format-18 \
+            device-tree-compiler shellcheck shfmt qemu-user e2fsprogs zstd openssh-client
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+          pipx install --force ruff==0.12.12
+      - name: Prepare the source trees used by host tests
+        run: |
+          PYTHONPATH=scripts python3 -c 'from board_plan import verified_boards; print(*verified_boards(), sep="\n")' |
+            while read -r board; do
+              make BOARD="$board" prepare
+            done
+      - name: Check privacy across all refs, host sources and file-backed rescue tests
+        run: make check
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ${{ fromJSON(needs.lint-and-test.outputs.boards) }}
+    needs: lint-and-test
+    if: needs.lint-and-test.outputs.compile == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      BOARD: ${{ matrix.board }}
+      USE_CCACHE: "1"
+      CCACHE_DIR: ${{ github.workspace }}/out/${{ matrix.board }}/ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPILERCHECK: content
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential python3 gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+            clang-18 llvm-18 lld-18 flex bison libssl-dev libelf-dev \
+            libgnutls28-dev device-tree-compiler bc kmod cpio zstd dwarves \
+            libncurses-dev qemu-user ccache
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+      - name: Install U-Boot build and test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gcc-arm-linux-gnueabihf libc6-dev-armhf-cross \
+            bc bison flex libssl-dev libgnutls28-dev device-tree-compiler \
+            python3-dev python3-setuptools python3-pyelftools python3-pytest swig
+      - name: Build and test U-Boot without an external donor
+        run: |
+          if ! PYTHONPATH=scripts python3 -c 'from board_plan import current; raise SystemExit(not current().board["uboot_defconfig"])'; then
+            exit 0
+          fi
+          unset UBOOT_DONOR HISTB_P1 HISTB_802
+          make uboot
+          export HISTB_UBOOT="$PWD/out/$BOARD/uboot/u-boot.bin"
+          export PYTHONDONTWRITEBYTECODE=1
+          ub_src=$(PYTHONPATH=scripts python3 -c 'from sources import component, current; print(component(current(), "u-boot"))')
+          if [[ -e "$ub_src/tools/histb/test_uboot_bootrom.py" ]]; then
+            python3 -m pytest -v -p no:cacheprovider "$ub_src/tools/histb/test_uboot_bootrom.py"
+          fi
+          test -s "$HISTB_UBOOT"
+          (cd "out/$BOARD/uboot" && sha256sum -c SHA256SUMS)
+          if PYTHONPATH=scripts python3 -c 'from board_plan import current; p = current(); raise SystemExit(not (p.board["uboot_main_reg"] and p.soc["aux_firmware"]))'; then
+            test -s "out/$BOARD/uboot/bootloader.img"
+          else
+            test ! -e "out/$BOARD/uboot/bootloader.img"
+          fi
+          test ! -e "out/$BOARD/uboot-local"
+          python3 scripts/sources.py "$HOME/.local/share/histb" --uboot
+          git diff --exit-code
+
+      - name: Fingerprint toolchain
+        id: toolchain
+        run: |
+          digest=$({ clang --version; ld.lld --version; gcc --version; \
+            aarch64-linux-gnu-gcc --version; dtc --version; ccache --version; } \
+            | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Cache verified Debian packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.local/share/histb/debs
+          key: debs-${{ env.BOARD }}-${{ hashFiles('sources.lock') }}
+      - name: Cache compilation results
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: out/${{ matrix.board }}/ccache
+          key: cc-${{ runner.arch }}-${{ env.BOARD }}-${{ steps.toolchain.outputs.digest }}-${{ hashFiles('boards/**/*.toml', 'boards/**/*.config', 'sources.lock') }}-${{ github.sha }}
+          restore-keys: |
+            cc-${{ runner.arch }}-${{ env.BOARD }}-${{ steps.toolchain.outputs.digest }}-${{ hashFiles('boards/**/*.toml', 'boards/**/*.config', 'sources.lock') }}-
+      - name: Fetch selected source commits and verify every package digest
+        run: make prepare
+      - name: Build and verify the offline release
+        run: |
+          export HISTB_POST_BUILD=1
+          OFFLINE=1 make release
+          OFFLINE=1 make verify
+          platform=$(PYTHONPATH=scripts python3 -c 'from board_plan import current; print(current().soc["platform"])')
+          export HISTB_BL31="$PWD/out/$BOARD/tfa-out/$platform/release"
+          PYTHONPATH=scripts python3 -c 'from board_plan import current; print(*current().board["post_build_tests"], sep="\n")' |
+            while read -r test; do
+              if [[ -n $test ]]; then
+                python3 -m unittest discover -s tests -p "$test" -v
+              fi
+            done
+          OFFLINE=1 make bundle
+          (
+            cd "out/$BOARD/bundles"
+            archive="$BOARD-$(git rev-parse HEAD | cut -c1-12).tar.zst"
+            sha256sum -c "$archive.sha256"
+            tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+            cd "$RUNNER_TEMP/$BOARD"
+            sha256sum -c SHA256SUMS
+          )
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Report component hashes and cache statistics
+        if: always()
+        run: |
+          ccache --show-stats
+          file="out/$BOARD/dist/provenance.json"
+          if [[ -s "$file" ]]; then
+            cat "$file"
+            {
+              echo '### Build provenance'
+              echo '```json'
+              cat "$file"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
